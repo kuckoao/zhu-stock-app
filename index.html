@@ -58,17 +58,20 @@
                 </div>
             </div>
 
-            <!-- 股名 / 股號搜尋輸入框 -->
-            <form id="searchForm" class="flex gap-2">
+            <!-- 股名 / 股號搜尋輸入框（含即時自動聯想清單） -->
+            <form id="searchForm" class="flex gap-2 relative" autocomplete="off">
                 <div class="relative flex-1">
                     <input
                         type="text"
                         id="stockInput"
                         value="2330"
-                        placeholder="輸入台股股名或代號（如 2330、台積電、3661）"
+                        placeholder="輸入台股股名或代號（如 欣興、3037、2330）"
                         class="w-full bg-slate-800/90 text-white placeholder-slate-400 text-sm font-medium pl-3.5 pr-8 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:border-amber-400 transition"
                     >
                     <button type="button" id="clearInputBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs p-1">✕</button>
+
+                    <!-- 即時股名聯想下拉選單 -->
+                    <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-56 overflow-y-auto"></div>
                 </div>
                 <button type="submit" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-extrabold text-sm px-4 py-2.5 rounded-xl shadow transition shrink-0">
                     查詢
@@ -79,6 +82,7 @@
             <div class="flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar pb-0.5">
                 <span class="text-[11px] text-slate-400 shrink-0">快捷：</span>
                 <button type="button" data-code="2330" class="quick-btn text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">2330 台積電</button>
+                <button type="button" data-code="3037" class="quick-btn text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">3037 欣興</button>
                 <button type="button" data-code="3661" class="quick-btn text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">3661 世芯-KY</button>
                 <button type="button" data-code="2454" class="quick-btn text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">2454 聯發科</button>
                 <button type="button" data-code="6269" class="quick-btn text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 shrink-0 transition">6269 台郡</button>
@@ -203,7 +207,7 @@
                 </button>
             </div>
 
-            <!-- 手動輸入日期區間列 -->
+            <!-- 手動輸入起訖日期區間列 -->
             <div id="customDateBar" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-1 min-w-[210px]">
                     <input type="date" id="startDateInput" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-700 focus:outline-none focus:border-amber-500 flex-1">
@@ -267,42 +271,127 @@
     </div>
 
     <script>
-        // 常見台灣上市櫃股名與代號對照表
-        const TW_STOCK_MAP = {
-            '台積電': '2330.TW', '2330': '2330.TW',
-            '世芯': '3661.TW', '世芯-KY': '3661.TW', '3661': '3661.TW',
-            '聯發科': '2454.TW', '2454': '2454.TW',
-            '台郡': '6269.TW', '6269': '6269.TW',
-            '友達': '2409.TW', '2409': '2409.TW',
-            '南亞科': '2408.TW', '2408': '2408.TW',
-            '緯穎': '6669.TW', '6669': '6669.TW',
-            '鴻海': '2317.TW', '2317': '2317.TW',
-            '廣達': '2382.TW', '2382': '2382.TW',
-            '台達電': '2308.TW', '2308': '2308.TW',
-            '長榮': '2603.TW', '2603': '2603.TW',
-            '元大台灣50': '0050.TW', '0050': '0050.TW',
-            '中探針': '6217.TWO', '6217': '6217.TWO',
-            '玉晶光': '3406.TW', '3406': '3406.TW',
-            '力旺': '3529.TWO', '3529': '3529.TWO',
-            '群聯': '8299.TWO', '8299': '8299.TWO',
-            '威剛': '3260.TWO', '3260': '3260.TWO',
-            '奇鋐': '3017.TW', '3017': '3017.TW',
-            '雙鴻': '3324.TWO', '3324': '3324.TWO',
-            '聯電': '2303.TW', '2303': '2303.TW',
-            '日月光': '3711.TW', '3711': '3711.TW',
-            '華碩': '2357.TW', '2357': '2357.TW',
-            '緯創': '3231.TW', '3231': '3231.TW',
-            '技嘉': '2376.TW', '2376': '2376.TW',
-            '創意': '3443.TW', '3443': '3443.TW',
-            '智原': '3035.TW', '3035': '3035.TW',
-            '祥碩': '5269.TW', '5269': '5269.TW',
-            '信驊': '5274.TWO', '5274': '5274.TWO',
-            '弘塑': '3131.TWO', '3131': '3131.TWO',
-            '辛耘': '3583.TW', '3583': '3583.TW',
-            '富邦金': '2881.TW', '2881': '2881.TW',
-            '國泰金': '2882.TW', '2882': '2882.TW',
-            '中信金': '2891.TW', '2891': '2891.TW'
-        };
+        // 內建常用台灣上市櫃股名與代號字典（作為即時快取與離線基礎庫）
+        const BUILTIN_STOCK_DIRECTORY = [
+            { code: '2330', name: '台積電', market: 'TWSE 上市' },
+            { code: '3037', name: '欣興', market: 'TWSE 上市' },
+            { code: '8046', name: '南電', market: 'TWSE 上市' },
+            { code: '3189', name: '景碩', market: 'TWSE 上市' },
+            { code: '2313', name: '華通', market: 'TWSE 上市' },
+            { code: '3661', name: '世芯-KY', market: 'TWSE 上市' },
+            { code: '2454', name: '聯發科', market: 'TWSE 上市' },
+            { code: '6269', name: '台郡', market: 'TWSE 上市' },
+            { code: '2409', name: '友達', market: 'TWSE 上市' },
+            { code: '3481', name: '群創', market: 'TWSE 上市' },
+            { code: '2408', name: '南亞科', market: 'TWSE 上市' },
+            { code: '6669', name: '緯穎', market: 'TWSE 上市' },
+            { code: '2317', name: '鴻海', market: 'TWSE 上市' },
+            { code: '2382', name: '廣達', market: 'TWSE 上市' },
+            { code: '2308', name: '台達電', market: 'TWSE 上市' },
+            { code: '2603', name: '長榮', market: 'TWSE 上市' },
+            { code: '2609', name: '陽明', market: 'TWSE 上市' },
+            { code: '2615', name: '萬海', market: 'TWSE 上市' },
+            { code: '0050', name: '元大台灣50', market: 'TWSE 上市' },
+            { code: '0056', name: '元大高股息', market: 'TWSE 上市' },
+            { code: '00878', name: '國泰永續高股息', market: 'TWSE 上市' },
+            { code: '6217', name: '中探針', market: 'TPEx 上櫃' },
+            { code: '3406', name: '玉晶光', market: 'TWSE 上市' },
+            { code: '3008', name: '大立光', market: 'TWSE 上市' },
+            { code: '3529', name: '力旺', market: 'TPEx 上櫃' },
+            { code: '8299', name: '群聯', market: 'TPEx 上櫃' },
+            { code: '3260', name: '威剛', market: 'TPEx 上櫃' },
+            { code: '3017', name: '奇鋐', market: 'TWSE 上市' },
+            { code: '3324', name: '雙鴻', market: 'TPEx 上櫃' },
+            { code: '2303', name: '聯電', market: 'TWSE 上市' },
+            { code: '3711', name: '日月光投控', market: 'TWSE 上市' },
+            { code: '2357', name: '華碩', market: 'TWSE 上市' },
+            { code: '3231', name: '緯創', market: 'TWSE 上市' },
+            { code: '2376', name: '技嘉', market: 'TWSE 上市' },
+            { code: '3443', name: '創意', market: 'TWSE 上市' },
+            { code: '3035', name: '智原', market: 'TWSE 上市' },
+            { code: '5269', name: '祥碩', market: 'TWSE 上市' },
+            { code: '5274', name: '信驊', market: 'TPEx 上櫃' },
+            { code: '3131', name: '弘塑', market: 'TPEx 上櫃' },
+            { code: '3583', name: '辛耘', market: 'TWSE 上市' },
+            { code: '8016', name: '矽創', market: 'TWSE 上市' },
+            { code: '1513', name: '中興電', market: 'TWSE 上市' },
+            { code: '1519', name: '華城', market: 'TWSE 上市' },
+            { code: '2301', name: '光寶科', market: 'TWSE 上市' },
+            { code: '2327', name: '國巨', market: 'TWSE 上市' },
+            { code: '2345', name: '智邦', market: 'TWSE 上市' },
+            { code: '2379', name: '瑞昱', market: 'TWSE 上市' },
+            { code: '2383', name: '台光電', market: 'TWSE 上市' },
+            { code: '6274', name: '台燿', market: 'TPEx 上櫃' },
+            { code: '2881', name: '富邦金', market: 'TWSE 上市' },
+            { code: '2882', name: '國泰金', market: 'TWSE 上市' },
+            { code: '2891', name: '中信金', market: 'TWSE 上市' }
+        ];
+
+        // 動態全台股上市櫃名錄（啟動後自動從 FinMind 載入並快取於 localStorage）
+        let fullTaiwanStockDirectory = [...BUILTIN_STOCK_DIRECTORY];
+        let isDirectoryLoadedFromRemote = false;
+        let directoryFetchPromise = null;
+
+        function loadCachedDirectory() {
+            try {
+                const cached = localStorage.getItem('tw_stock_directory_v1');
+                const cachedTime = Number(localStorage.getItem('tw_stock_directory_time_v1') || 0);
+                if (cached && (Date.now() - cachedTime < 7 * 24 * 3600 * 1000)) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length > 500) {
+                        fullTaiwanStockDirectory = parsed;
+                        isDirectoryLoadedFromRemote = true;
+                    }
+                }
+            } catch (_) {}
+        }
+        loadCachedDirectory();
+
+        async function ensureFullTaiwanStockDirectory() {
+            if (isDirectoryLoadedFromRemote) return fullTaiwanStockDirectory;
+            if (directoryFetchPromise) return directoryFetchPromise;
+
+            directoryFetchPromise = (async () => {
+                try {
+                    const url = 'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo';
+                    const res = await fetchWithTimeout(url, 6000);
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (json.status === 200 && Array.isArray(json.data) && json.data.length > 500) {
+                            const mapByCode = new Map();
+                            BUILTIN_STOCK_DIRECTORY.forEach(item => mapByCode.set(item.code, item));
+
+                            json.data.forEach(row => {
+                                const code = String(row.stock_id || '').trim();
+                                const name = String(row.stock_name || '').trim();
+                                const type = String(row.type || '').toLowerCase();
+                                if (/^\d{4,6}[A-Z]?$/.test(code) && name && (type === 'twse' || type === 'tpex')) {
+                                    mapByCode.set(code, {
+                                        code,
+                                        name,
+                                        market: type === 'tpex' ? 'TPEx 上櫃' : 'TWSE 上市'
+                                    });
+                                }
+                            });
+
+                            fullTaiwanStockDirectory = Array.from(mapByCode.values());
+                            isDirectoryLoadedFromRemote = true;
+                            try {
+                                localStorage.setItem('tw_stock_directory_v1', JSON.stringify(fullTaiwanStockDirectory));
+                                localStorage.setItem('tw_stock_directory_time_v1', String(Date.now()));
+                            } catch (_) {}
+                        }
+                    }
+                } catch (e) {
+                    console.warn('載入全台股名錄略過:', e.message);
+                } finally {
+                    directoryFetchPromise = null;
+                }
+                return fullTaiwanStockDirectory;
+            })();
+
+            return directoryFetchPromise;
+        }
 
         // 均線色彩與樣式設定
         const MA_STYLE_MAP = {
@@ -337,6 +426,7 @@
         const ctx = canvas.getContext('2d');
         const stockInput = document.getElementById('stockInput');
         const clearInputBtn = document.getElementById('clearInputBtn');
+        const autocompleteDropdown = document.getElementById('autocompleteDropdown');
 
         function showToast(msg) {
             const box = document.getElementById('toastBox');
@@ -405,42 +495,54 @@
             return appState.fullData.length >= need + 20;
         }
 
-        function resolveStockQuery(rawInput) {
+        function searchStockDirectory(rawInput) {
+            const cleaned = rawInput.trim().toUpperCase().replace(/\s+/g, '');
+            if (!cleaned) return [];
+
+            const exactCode = fullTaiwanStockDirectory.filter(s => s.code === cleaned);
+            const exactName = fullTaiwanStockDirectory.filter(s => s.name.toUpperCase() === cleaned && s.code !== cleaned);
+            const prefixMatch = fullTaiwanStockDirectory.filter(s =>
+                (s.code.startsWith(cleaned) || s.name.toUpperCase().startsWith(cleaned)) &&
+                s.code !== cleaned && s.name.toUpperCase() !== cleaned
+            );
+            const containsMatch = fullTaiwanStockDirectory.filter(s =>
+                (s.code.includes(cleaned) || s.name.toUpperCase().includes(cleaned)) &&
+                !s.code.startsWith(cleaned) && !s.name.toUpperCase().startsWith(cleaned)
+            );
+
+            return [...exactCode, ...exactName, ...prefixMatch, ...containsMatch].slice(0, 8);
+        }
+
+        async function resolveStockQueryAsync(rawInput) {
             const cleaned = rawInput.trim().toUpperCase();
-            if (!cleaned) return { ticker: '2330.TW', code: '2330', name: '台積電', market: 'TWSE 上市' };
+            if (!cleaned) return { code: '2330', name: '台積電', market: 'TWSE 上市', notFound: false };
 
-            if (TW_STOCK_MAP[cleaned]) {
-                const ticker = TW_STOCK_MAP[cleaned];
-                const code = ticker.split('.')[0];
-                const foundName = Object.keys(TW_STOCK_MAP).find(k => TW_STOCK_MAP[k] === ticker && !/^\d+$/.test(k)) || code;
-                return {
-                    ticker,
-                    code,
-                    name: foundName,
-                    market: ticker.endsWith('.TWO') ? 'TPEx 上櫃' : 'TWSE 上市'
-                };
+            // 1. 先從現有名錄精準與模糊比對
+            let matches = searchStockDirectory(cleaned);
+            if (matches.length > 0) {
+                const top = matches[0];
+                return { code: top.code, name: top.name, market: top.market, notFound: false };
             }
 
-            const partialKey = Object.keys(TW_STOCK_MAP).find(k => !/^\d+$/.test(k) && k.includes(cleaned));
-            if (partialKey) {
-                const ticker = TW_STOCK_MAP[partialKey];
-                const code = ticker.split('.')[0];
-                return {
-                    ticker,
-                    code,
-                    name: partialKey,
-                    market: ticker.endsWith('.TWO') ? 'TPEx 上櫃' : 'TWSE 上市'
-                };
+            // 2. 若輸入純數字代號（例如 4979、6446），直接查詢該代號
+            const numMatch = cleaned.match(/^(\d{4,6}[A-Z]?)$/);
+            if (numMatch) {
+                const code = numMatch[1];
+                // 背景補抓名錄以取得中文名稱
+                ensureFullTaiwanStockDirectory();
+                return { code, name: code, market: 'TWSE 上市', notFound: false };
             }
 
-            const numMatch = cleaned.match(/^(\d{4,6})/);
-            const code = numMatch ? numMatch[1] : '2330';
-            return {
-                ticker: `${code}.TW`,
-                code,
-                name: code,
-                market: 'TWSE 上市'
-            };
+            // 3. 若輸入中文股名但不在內建快取，立即連線 FinMind 全台股基本資料總表反查代號
+            await ensureFullTaiwanStockDirectory();
+            matches = searchStockDirectory(cleaned);
+            if (matches.length > 0) {
+                const top = matches[0];
+                return { code: top.code, name: top.name, market: top.market, notFound: false };
+            }
+
+            // 4. 若真的查無此股名，回傳 notFound 標記（不再靜默跳去台積電）
+            return { code: null, name: rawInput.trim(), market: '', notFound: true };
         }
 
         async function fetchWithTimeout(url, timeoutMs = 4500) {
@@ -523,17 +625,23 @@
                         if (bars.length >= 15) {
                             let resolvedName = null;
                             let resolvedMarket = null;
-                            try {
-                                const infoUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=${encodeURIComponent(code)}`;
-                                const infoRes = await fetchWithTimeout(infoUrl, 2500);
-                                if (infoRes.ok) {
-                                    const infoJson = await infoRes.json();
-                                    if (Array.isArray(infoJson.data) && infoJson.data.length > 0) {
-                                        resolvedName = infoJson.data[0].stock_name;
-                                        resolvedMarket = infoJson.data[0].type === 'tpex' ? 'TPEx 上櫃' : 'TWSE 上市';
+                            const dirEntry = fullTaiwanStockDirectory.find(s => s.code === code);
+                            if (dirEntry) {
+                                resolvedName = dirEntry.name;
+                                resolvedMarket = dirEntry.market;
+                            } else {
+                                try {
+                                    const infoUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=${encodeURIComponent(code)}`;
+                                    const infoRes = await fetchWithTimeout(infoUrl, 2500);
+                                    if (infoRes.ok) {
+                                        const infoJson = await infoRes.json();
+                                        if (Array.isArray(infoJson.data) && infoJson.data.length > 0) {
+                                            resolvedName = infoJson.data[0].stock_name;
+                                            resolvedMarket = infoJson.data[0].type === 'tpex' ? 'TPEx 上櫃' : 'TWSE 上市';
+                                        }
                                     }
-                                }
-                            } catch (_) {}
+                                } catch (_) {}
+                            }
 
                             return {
                                 bars,
@@ -581,9 +689,10 @@
                             }
                         }
                         if (bars.length >= 15) {
+                            const dirEntry = fullTaiwanStockDirectory.find(s => s.code === code);
                             return {
                                 bars,
-                                stockName: result?.meta?.shortName || null,
+                                stockName: dirEntry ? dirEntry.name : (result?.meta?.shortName || null),
                                 market: suffix === '.TWO' ? 'TPEx 上櫃' : 'TWSE 上市',
                                 source: 'Yahoo 真實日K'
                             };
@@ -758,7 +867,7 @@
             }
 
             const basePriceMap = {
-                '2330': 1065, '2454': 1340, '6269': 76.5, '2409': 37.8,
+                '2330': 1065, '3037': 168.5, '2454': 1340, '6269': 76.5, '2409': 37.8,
                 '2408': 465, '6669': 2380, '2317': 208, '2382': 295, '2308': 415
             };
             let price = basePriceMap[code] || 150;
@@ -1473,16 +1582,25 @@
         }
 
         async function loadStock(rawQuery, isCustomRange = false) {
-            const resolved = resolveStockQuery(rawQuery);
+            autocompleteDropdown.classList.add('hidden');
+            hideToast();
+            setLoading(true, `正在查詢「${rawQuery.trim() || '2330'}」的台股代號與行情...`);
+
+            const resolved = await resolveStockQueryAsync(rawQuery);
+            if (resolved.notFound || !resolved.code) {
+                setLoading(false);
+                showToast(`找不到「${resolved.name}」對應的台股代號，請改輸入 4 碼股票代號（如 3037）再查詢`);
+                return;
+            }
+
             appState.currentCode = resolved.code;
             appState.displayName = resolved.name !== resolved.code
                 ? `${resolved.name} (${resolved.code})`
                 : `${resolved.code}`;
-            appState.market = resolved.market;
+            appState.market = resolved.market || 'TWSE 上市';
             appState.isIntradayLive = false;
             appState.lastIntradayTime = '';
 
-            hideToast();
             setLoading(true, `正在擷取 ${appState.displayName} 歷史日K與今日盤中報價...`);
 
             try {
@@ -1544,6 +1662,36 @@
             } finally {
                 setLoading(false);
             }
+        }
+
+        // 渲染即時股名自動聯想選單
+        function renderAutocompleteSuggestions(val) {
+            const matches = searchStockDirectory(val);
+            if (!val.trim() || matches.length === 0) {
+                autocompleteDropdown.classList.add('hidden');
+                return;
+            }
+            autocompleteDropdown.innerHTML = matches.map(item => `
+                <button type="button" data-code="${item.code}" data-name="${item.name}" class="ac-item w-full text-left px-3.5 py-2.5 hover:bg-slate-700 active:bg-slate-600 flex items-center justify-between border-b border-slate-700/60 last:border-b-0 transition">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-amber-400 text-xs">${item.code}</span>
+                        <span class="font-bold text-white text-xs">${item.name}</span>
+                    </div>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-300">${item.market}</span>
+                </button>
+            `).join('');
+            autocompleteDropdown.classList.remove('hidden');
+
+            autocompleteDropdown.querySelectorAll('.ac-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const code = btn.getAttribute('data-code');
+                    const name = btn.getAttribute('data-name');
+                    stockInput.value = `${code} ${name}`;
+                    clearInputBtn.classList.remove('hidden');
+                    autocompleteDropdown.classList.add('hidden');
+                    loadStock(code);
+                });
+            });
         }
 
         // 手機觸控（單指查價 + 雙指捏合縮放）與滑鼠互動
@@ -1642,11 +1790,26 @@
 
         stockInput.addEventListener('input', () => {
             clearInputBtn.classList.toggle('hidden', stockInput.value.length === 0);
+            renderAutocompleteSuggestions(stockInput.value);
+        });
+
+        stockInput.addEventListener('focus', () => {
+            ensureFullTaiwanStockDirectory();
+            if (stockInput.value.trim()) {
+                renderAutocompleteSuggestions(stockInput.value);
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!document.getElementById('searchForm').contains(e.target)) {
+                autocompleteDropdown.classList.add('hidden');
+            }
         });
 
         clearInputBtn.addEventListener('click', () => {
             stockInput.value = '';
             clearInputBtn.classList.add('hidden');
+            autocompleteDropdown.classList.add('hidden');
             stockInput.focus();
         });
 
@@ -1655,6 +1818,7 @@
                 const code = btn.getAttribute('data-code');
                 stockInput.value = code;
                 clearInputBtn.classList.remove('hidden');
+                autocompleteDropdown.classList.add('hidden');
                 loadStock(code);
             });
         });
@@ -1756,8 +1920,9 @@
             if (appState.viewData.length > 0) drawChart();
         });
 
-        // 初始化均線按鈕狀態並預設載入台積電 (2330)
+        // 初始化均線按鈕狀態、背景預載全台股上市櫃名錄，並預設載入台積電 (2330)
         syncOverlayMaButtonsUI();
+        ensureFullTaiwanStockDirectory();
         loadStock('2330');
     </script>
 </body>
