@@ -1,0 +1,28 @@
+JSON
+{
+  "id": "/zhu-stock-app/",
+  "name": "朱家泓技術分析｜台股轉折波實戰 App",
+  "short_name": "朱家泓轉折波",
+  "description": "依朱家泓《活用技術分析寶典》客觀均線穿越規則繪製台股日K線與轉折波連線",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["finance", "business"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
