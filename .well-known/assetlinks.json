@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.kuckoao.twa",
+        "sha256_cert_fingerprints": ["E5:D4:7A:06:60:BF:FF:AD:AB:CE:A6:49:4D:F5:18:E0:72:5A:E0:AA:8B:AE:63:A0:B4:1B:99:82:A2:DA:67:7E"]
+      }
+    }]
