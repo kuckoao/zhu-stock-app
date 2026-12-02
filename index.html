@@ -429,6 +429,7 @@
             const isIntradayWindow = isTradingDay && minutesOfDay >= (9 * 60) && minutesOfDay <= (13 * 60 + 35);
             return {
                 isoDate: `${yyyy}-${mm}-${dd}`,
+                compactDate: `${yyyy}${mm}${dd}`,
                 shortDate: `${mm}/${dd}`,
                 fullDate: `${yyyy}/${mm}/${dd}`,
                 timeStr: `${hh}:${min}`,
@@ -541,14 +542,12 @@
             const cleaned = rawInput.trim().toUpperCase();
             if (!cleaned) return { code: null, name: '', market: '', notFound: true };
 
-            // 1. 先從現有名錄精準與模糊比對
             let matches = searchStockDirectory(cleaned);
             if (matches.length > 0) {
                 const top = matches[0];
                 return { code: top.code, name: top.name, market: top.market, notFound: false };
             }
 
-            // 2. 若包含純數字代號（例如使用者輸入 "3037 欣興" 或 "6446"）
             const numMatch = cleaned.match(/^(\d{4,6})/);
             if (numMatch) {
                 const code = numMatch[1];
@@ -562,7 +561,6 @@
                 };
             }
 
-            // 3. 若為中文股名且尚未載入遠端全台股名錄，立即向 FinMind 載入後再比對一次
             await ensureFullTaiwanStockDirectory();
             matches = searchStockDirectory(cleaned);
             if (matches.length > 0) {
@@ -622,7 +620,7 @@
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetch(url, { signal: controller.signal });
+                const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
                 clearTimeout(timer);
                 return res;
             } catch (e) {
@@ -631,24 +629,41 @@
             }
         }
 
-        async function fetchJsonMultiRoute(targetUrl, timeoutMs = 4500) {
+        // 多路徑 CORS 穿透競速（新增 codetabs、allorigins/raw、corsproxy.org 與直連）
+        async function fetchJsonMultiRoute(targetUrl, timeoutMs = 5000) {
+            const sep = targetUrl.includes('?') ? '&' : '?';
+            const bustedUrl = `${targetUrl}${sep}_cb=${Date.now()}`;
+
+            const parseJsonResponse = async (res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const text = await res.text();
+                return JSON.parse(text);
+            };
+
             const candidates = [
                 async () => {
-                    const r = await fetchWithTimeout(targetUrl, timeoutMs);
-                    if (!r.ok) throw new Error('direct not ok');
-                    return await r.json();
+                    const r = await fetchWithTimeout(bustedUrl, timeoutMs);
+                    return await parseJsonResponse(r);
                 },
                 async () => {
-                    const proxy1 = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
-                    const r = await fetchWithTimeout(proxy1, timeoutMs);
-                    if (!r.ok) throw new Error('proxy1 not ok');
-                    return await r.json();
+                    const proxyUrl = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(bustedUrl)}`;
+                    const r = await fetchWithTimeout(proxyUrl, timeoutMs);
+                    return await parseJsonResponse(r);
                 },
                 async () => {
-                    const proxy2 = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
-                    const r = await fetchWithTimeout(proxy2, timeoutMs);
-                    if (!r.ok) throw new Error('proxy2 not ok');
-                    const wrapper = await r.json();
+                    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(bustedUrl)}`;
+                    const r = await fetchWithTimeout(proxyUrl, timeoutMs);
+                    return await parseJsonResponse(r);
+                },
+                async () => {
+                    const proxyUrl = `https://corsproxy.org/?${encodeURIComponent(bustedUrl)}`;
+                    const r = await fetchWithTimeout(proxyUrl, timeoutMs);
+                    return await parseJsonResponse(r);
+                },
+                async () => {
+                    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(bustedUrl)}`;
+                    const r = await fetchWithTimeout(proxyUrl, timeoutMs);
+                    const wrapper = await parseJsonResponse(r);
                     if (!wrapper || !wrapper.contents) throw new Error('empty wrapper');
                     return JSON.parse(wrapper.contents);
                 }
@@ -680,7 +695,7 @@
             const isTaiex = (code === '^TWII');
             const fmDataId = isTaiex ? 'TAIEX' : code;
 
-            // 通道 1：FinMind TaiwanStockPrice（支援 TAIEX 加權指數與上市櫃個股）
+            // 通道 1：FinMind TaiwanStockPrice
             try {
                 const fmUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(fmDataId)}&start_date=${startDateStr}&end_date=${endDateStr}`;
                 const res = await fetchWithTimeout(fmUrl, 5000);
@@ -734,12 +749,12 @@
                 console.warn('FinMind 歷史日K略過:', e.message);
             }
 
-            // 通道 2：Yahoo Finance 歷史日K（加權指數直接查 ^TWII）
+            // 通道 2：Yahoo Finance 歷史日K
             const yfSymbols = isTaiex ? ['^TWII'] : [`${code}.TW`, `${code}.TWO`];
             for (const yfSym of yfSymbols) {
                 try {
-                    const yfHistUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?interval=1d&range=1y`;
-                    const json = await fetchJsonMultiRoute(yfHistUrl, 4500);
+                    const yfHistUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSym)}?interval=1d&range=1y`;
+                    const json = await fetchJsonMultiRoute(yfHistUrl, 5000);
                     const result = json?.chart?.result?.[0];
                     const timestamps = result?.timestamp;
                     const quote = result?.indicators?.quote?.[0];
@@ -783,88 +798,140 @@
             return null;
         }
 
-        // 抓取當天盤中最新報價（支援加權指數 ^TWII / tse_t00.tw 與上市櫃個股）
+        // 解析 Yahoo Finance Chart 回傳物件為盤中即時 K 棒
+        function parseYahooChartToIntradayBar(json, todayIso, isTaiex, isOtc) {
+            const result = json?.chart?.result?.[0];
+            const meta = result?.meta;
+            const quote = result?.indicators?.quote?.[0];
+            const timestamps = result?.timestamp;
+            if (!meta || !(meta.regularMarketPrice > 0)) return null;
+
+            let tradeIso = todayIso;
+            let tradeTimeStr = '';
+            if (meta.regularMarketTime) {
+                const d = new Date(meta.regularMarketTime * 1000);
+                const utc = d.getTime() + (d.getTimezoneOffset() * 60000);
+                const twD = new Date(utc + 3600000 * 8);
+                tradeIso = formatDateStr(twD);
+                tradeTimeStr = `${String(twD.getHours()).padStart(2, '0')}:${String(twD.getMinutes()).padStart(2, '0')}`;
+            } else if (Array.isArray(timestamps) && timestamps.length > 0) {
+                const d = new Date(timestamps[timestamps.length - 1] * 1000);
+                const utc = d.getTime() + (d.getTimezoneOffset() * 60000);
+                const twD = new Date(utc + 3600000 * 8);
+                tradeIso = formatDateStr(twD);
+                tradeTimeStr = `${String(twD.getHours()).padStart(2, '0')}:${String(twD.getMinutes()).padStart(2, '0')}`;
+            }
+
+            let open = Number(meta.regularMarketOpen || 0);
+            let high = Number(meta.regularMarketDayHigh || 0);
+            let low = Number(meta.regularMarketDayLow || 0);
+            const close = Number(meta.regularMarketPrice);
+            let volume = Number(meta.regularMarketVolume || 0);
+
+            if (quote && Array.isArray(quote.close)) {
+                const validOpens = (quote.open || []).filter(v => v != null && v > 0);
+                const validHighs = (quote.high || []).filter(v => v != null && v > 0);
+                const validLows = (quote.low || []).filter(v => v != null && v > 0);
+                if (!open && validOpens.length) open = validOpens[0];
+                if (validHighs.length) high = Math.max(high || 0, ...validHighs);
+                if (validLows.length) low = low > 0 ? Math.min(low, ...validLows) : Math.min(...validLows);
+            }
+
+            if (!open) open = close;
+            if (!high) high = Math.max(open, close);
+            if (!low) low = Math.min(open, close);
+
+            return {
+                isoDate: tradeIso,
+                date: tradeIso.slice(5).replace('-', '/'),
+                fullDate: tradeIso.replace(/-/g, '/'),
+                open,
+                high,
+                low,
+                close,
+                volume,
+                timeStr: tradeTimeStr || getTaiwanDateInfo().timeStr,
+                market: isTaiex ? 'TWSE 大盤指數' : (isOtc ? 'TPEx 上櫃' : 'TWSE 上市'),
+                sourceLabel: 'Yahoo 盤中即時'
+            };
+        }
+
+        // 抓取當天盤中最新報價（平行競速 Yahoo query1/query2 + TWSE 5秒大盤指數 + MIS）
         async function fetchIntradayRealtimeBar(code, marketHint = 'TWSE 上市') {
-            const todayIso = getTodayTaiwanDateStr();
+            const twInfo = getTaiwanDateInfo();
+            const todayIso = twInfo.isoDate;
             const isTaiex = (code === '^TWII');
             const isOtc = marketHint.includes('TPEx') || marketHint.includes('上櫃');
             const tickersToTry = isTaiex
                 ? ['^TWII']
                 : (isOtc ? [`${code}.TWO`, `${code}.TW`] : [`${code}.TW`, `${code}.TWO`]);
 
-            // 通道 A：Yahoo Finance 即時盤中走勢
+            const tasks = [];
+
+            // 任務群 1：Yahoo Finance query1 與 query2 雙節點盤中分鐘線
             for (const yfTicker of tickersToTry) {
-                try {
-                    const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfTicker)}?interval=1m&range=1d&_=${Date.now()}`;
-                    const json = await fetchJsonMultiRoute(yfUrl, 4500);
-                    const result = json?.chart?.result?.[0];
-                    const meta = result?.meta;
-                    const quote = result?.indicators?.quote?.[0];
-                    const timestamps = result?.timestamp;
-
-                    if (meta && meta.regularMarketPrice > 0) {
-                        let tradeIso = todayIso;
-                        let tradeTimeStr = '';
-                        if (meta.regularMarketTime) {
-                            const d = new Date(meta.regularMarketTime * 1000);
-                            const utc = d.getTime() + (d.getTimezoneOffset() * 60000);
-                            const twD = new Date(utc + 3600000 * 8);
-                            tradeIso = formatDateStr(twD);
-                            tradeTimeStr = `${String(twD.getHours()).padStart(2, '0')}:${String(twD.getMinutes()).padStart(2, '0')}`;
-                        } else if (Array.isArray(timestamps) && timestamps.length > 0) {
-                            const d = new Date(timestamps[timestamps.length - 1] * 1000);
-                            const utc = d.getTime() + (d.getTimezoneOffset() * 60000);
-                            const twD = new Date(utc + 3600000 * 8);
-                            tradeIso = formatDateStr(twD);
-                            tradeTimeStr = `${String(twD.getHours()).padStart(2, '0')}:${String(twD.getMinutes()).padStart(2, '0')}`;
-                        }
-
-                        let open = Number(meta.regularMarketOpen || 0);
-                        let high = Number(meta.regularMarketDayHigh || 0);
-                        let low = Number(meta.regularMarketDayLow || 0);
-                        const close = Number(meta.regularMarketPrice);
-                        let volume = Number(meta.regularMarketVolume || 0);
-
-                        if (quote && Array.isArray(quote.close)) {
-                            const validOpens = (quote.open || []).filter(v => v != null && v > 0);
-                            const validHighs = (quote.high || []).filter(v => v != null && v > 0);
-                            const validLows = (quote.low || []).filter(v => v != null && v > 0);
-                            if (!open && validOpens.length) open = validOpens[0];
-                            if (validHighs.length) high = Math.max(high || 0, ...validHighs);
-                            if (validLows.length) low = low > 0 ? Math.min(low, ...validLows) : Math.min(...validLows);
-                        }
-
-                        if (!open) open = close;
-                        if (!high) high = Math.max(open, close);
-                        if (!low) low = Math.min(open, close);
-
-                        return {
-                            isoDate: tradeIso,
-                            date: tradeIso.slice(5).replace('-', '/'),
-                            fullDate: tradeIso.replace(/-/g, '/'),
-                            open,
-                            high,
-                            low,
-                            close,
-                            volume,
-                            timeStr: tradeTimeStr || getTaiwanDateInfo().timeStr,
-                            market: isTaiex ? 'TWSE 大盤指數' : (yfTicker.endsWith('.TWO') ? 'TPEx 上櫃' : 'TWSE 上市'),
-                            sourceLabel: 'Yahoo 盤中即時'
-                        };
-                    }
-                } catch (e) {
-                    console.warn(`Yahoo 盤中通道(${yfTicker})略過:`, e.message);
-                }
+                const tickerIsOtc = yfTicker.endsWith('.TWO');
+                ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'].forEach(host => {
+                    tasks.push((async () => {
+                        const yfUrl = `https://${host}/v8/finance/chart/${encodeURIComponent(yfTicker)}?interval=1m&range=1d`;
+                        const json = await fetchJsonMultiRoute(yfUrl, 5000);
+                        const bar = parseYahooChartToIntradayBar(json, todayIso, isTaiex, tickerIsOtc);
+                        if (!bar) throw new Error('Invalid YF intraday bar');
+                        return bar;
+                    })());
+                });
             }
 
-            // 通道 B：台灣證交所 / 櫃買中心 MIS 即時盤中報價
+            // 任務群 2：若查詢「加權指數」，同步抓取台灣證交所官方 MI_5MINS_INDEX 盤中每5秒大盤指數統計 API
+            if (isTaiex) {
+                tasks.push((async () => {
+                    const twse5sUrl = `https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_INDEX?date=${twInfo.compactDate}&response=json`;
+                    const json = await fetchJsonMultiRoute(twse5sUrl, 5000);
+                    if (json && json.stat === 'OK' && Array.isArray(json.data) && json.data.length > 0) {
+                        const rows = json.data;
+                        const parseIdx = (s) => parseFloat(String(s || '').replace(/,/g, ''));
+                        const firstVal = parseIdx(rows[0][1]);
+                        let highVal = firstVal;
+                        let lowVal = firstVal;
+                        for (const r of rows) {
+                            const v = parseIdx(r[1]);
+                            if (!isNaN(v) && v > 0) {
+                                if (v > highVal) highVal = v;
+                                if (v < lowVal) lowVal = v;
+                            }
+                        }
+                        const lastRow = rows[rows.length - 1];
+                        const closeVal = parseIdx(lastRow[1]);
+                        const timeVal = String(lastRow[0] || '').slice(0, 5);
+                        if (!isNaN(closeVal) && closeVal > 0) {
+                            return {
+                                isoDate: todayIso,
+                                date: twInfo.shortDate,
+                                fullDate: twInfo.fullDate,
+                                open: firstVal || closeVal,
+                                high: highVal || closeVal,
+                                low: lowVal || closeVal,
+                                close: closeVal,
+                                volume: 0,
+                                timeStr: timeVal || twInfo.timeStr,
+                                name: '加權指數',
+                                market: 'TWSE 大盤指數',
+                                sourceLabel: '證交所 5 秒即時'
+                            };
+                        }
+                    }
+                    throw new Error('TWSE MI_5MINS_INDEX empty');
+                })());
+            }
+
+            // 任務群 3：台灣證交所 / 櫃買中心 MIS 即時盤中報價
             const misChannels = isTaiex
                 ? ['tse_t00.tw']
                 : (isOtc ? [`otc_${code}.tw`, `tse_${code}.tw`] : [`tse_${code}.tw`, `otc_${code}.tw`]);
             for (const exCh of misChannels) {
-                try {
-                    const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${exCh}&json=1&delay=0&_=${Date.now()}`;
-                    const json = await fetchJsonMultiRoute(misUrl, 4500);
+                tasks.push((async () => {
+                    const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${exCh}&json=1&delay=0`;
+                    const json = await fetchJsonMultiRoute(misUrl, 5000);
                     const info = json?.msgArray?.[0];
                     if (info && info.o && info.o !== '-') {
                         const open = parseFloat(info.o);
@@ -890,18 +957,30 @@
                                 low: Math.min(low, open, close),
                                 close,
                                 volume: (parseInt(info.v, 10) || 0) * 1000,
-                                timeStr: info.t ? info.t.slice(0, 5) : getTaiwanDateInfo().timeStr,
+                                timeStr: info.t ? info.t.slice(0, 5) : twInfo.timeStr,
                                 name: isTaiex ? '加權指數' : (info.n || null),
                                 market: isTaiex ? 'TWSE 大盤指數' : (exCh.startsWith('otc_') ? 'TPEx 上櫃' : 'TWSE 上市'),
                                 sourceLabel: '證交所 MIS 即時'
                             };
                         }
                     }
-                } catch (e) {
-                    console.warn(`TWSE MIS 通道(${exCh})略過:`, e.message);
-                }
+                    throw new Error('MIS empty');
+                })());
             }
 
+            if (typeof Promise.any === 'function') {
+                try {
+                    return await Promise.any(tasks);
+                } catch (_) {
+                    return null;
+                }
+            }
+            for (const p of tasks) {
+                try {
+                    const res = await p;
+                    if (res) return res;
+                } catch (_) {}
+            }
             return null;
         }
 
@@ -941,7 +1020,7 @@
 
         function generateRealisticFallbackData(code) {
             const basePriceMap = {
-                '^TWII': 22850, '2330': 1065, '3037': 168.5, '2454': 1340, '6269': 76.5, '2409': 37.8,
+                '^TWII': 41540, '2330': 1065, '3037': 168.5, '2454': 1340, '6269': 76.5, '2409': 37.8,
                 '2408': 465, '6669': 2380, '2317': 208, '2382': 295, '2308': 415
             };
             let price = basePriceMap[code] || 150;
@@ -1623,7 +1702,10 @@
                         }
                     }
                 } else if (!isSilent) {
-                    showToast('目前非盤中時段或連線逾時，已維持最新收盤K線');
+                    const twInfo = getTaiwanDateInfo();
+                    showToast(twInfo.isIntradayWindow
+                        ? '外部盤中行情通道暫時無回應，請稍後再點 ↻ 重試'
+                        : '目前非盤中時段（09:00~13:35），已維持最新收盤K線');
                 }
             } finally {
                 if (!isSilent && refreshBtn) {
@@ -1700,6 +1782,10 @@
                 } else {
                     badge.className = 'text-[10px] px-2 py-1 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 font-semibold';
                     badge.textContent = `● ${realResult.source}`;
+                    const twInfo = getTaiwanDateInfo();
+                    if (twInfo.isIntradayWindow && !isCustomRange) {
+                        showToast('已載入歷史日K；盤中即時通道暫時逾時，可點擊右上角 ↻ 重新同步今日現價');
+                    }
                 }
             } else {
                 let fallbackBars = generateRealisticFallbackData(resolved.code);
