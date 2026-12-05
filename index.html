@@ -1442,27 +1442,52 @@
             ctx.textAlign = 'left';
             const gridSteps = 4;
             for (let g = 0; g <= gridSteps; g++) {
-                const ratio = g / gridSteps;
-                const y = padTop + ratio * plotH;
-                const priceVal = maxPrice - ratio * (maxPrice - minPrice);
+                const pVal = minPrice + ((maxPrice - minPrice) * g) / gridSteps;
+                const y = yOf(pVal);
                 ctx.beginPath();
                 ctx.moveTo(padLeft, y);
                 ctx.lineTo(W - padRight, y);
                 ctx.stroke();
-                ctx.fillText(formatPrice(priceVal), W - padRight + 6, y + 3.5);
+                ctx.fillText(formatPrice(pVal), W - padRight + 5, y + 3);
             }
 
-            // 2. X 軸日期標籤
+            // 2. 底部日期刻度
             ctx.fillStyle = '#94a3b8';
             ctx.textAlign = 'center';
             const labelCount = Math.min(4, list.length);
-            for (let k = 0; k < labelCount; k++) {
-                const idx = Math.round((k / Math.max(1, labelCount - 1)) * (list.length - 1));
+            for (let i = 0; i < labelCount; i++) {
+                const idx = Math.round((i * (list.length - 1)) / Math.max(1, labelCount - 1));
                 ctx.fillText(list[idx].date, xOf(idx), H - 7);
             }
 
-            // 3. 繪製 K 棒
-            const candleW = Math.max(2, Math.min(14, stepX * 0.64));
+            // 3. 繪製疊加均線 (5MA / 10MA / 20MA / 60MA)
+            [60, 20, 10, 5].forEach(p => {
+                if (p !== appState.maPeriod && !appState.overlayMas[p]) return;
+                const cfg = MA_CONFIG[p];
+                ctx.save();
+                ctx.strokeStyle = cfg.color;
+                ctx.lineWidth = p === appState.maPeriod ? 2 : 1.3;
+                if (p !== appState.maPeriod && p >= 20) ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                let started = false;
+                list.forEach((b, idx) => {
+                    const val = b[`ma${p}`];
+                    if (val === null || val === undefined) return;
+                    const x = xOf(idx);
+                    const y = yOf(val);
+                    if (!started) {
+                        ctx.moveTo(x, y);
+                        started = true;
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 4. 繪製日 K 線（紅K漲、綠K跌）
+            const candleW = Math.max(2, Math.min(14, stepX * 0.65));
             list.forEach((b, idx) => {
                 const x = xOf(idx);
                 const yOpen = yOf(b.open);
@@ -1473,9 +1498,7 @@
                 const color = isUp ? '#dc2626' : '#059669';
 
                 ctx.strokeStyle = color;
-                ctx.fillStyle = color;
                 ctx.lineWidth = 1.2;
-
                 ctx.beginPath();
                 ctx.moveTo(x, yHigh);
                 ctx.lineTo(x, yLow);
@@ -1483,72 +1506,62 @@
 
                 const bodyTop = Math.min(yOpen, yClose);
                 const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+                ctx.fillStyle = color;
                 ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
-
-                if (b.isIntraday) {
-                    ctx.strokeStyle = '#f59e0b';
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeRect(x - candleW / 2 - 1.5, bodyTop - 1.5, candleW + 3, bodyH + 3);
-                }
             });
 
-            // 4. 繪製疊加均線
-            [60, 20, 10, 5].forEach(p => {
-                const isPrimary = (p === appState.maPeriod);
-                if (!isPrimary && !appState.overlayMas[p]) return;
-                const cfg = MA_CONFIG[p];
-                ctx.save();
-                ctx.strokeStyle = cfg.color;
-                ctx.lineWidth = isPrimary ? 2.1 : 1.4;
-                if (!isPrimary) ctx.setLineDash([4, 3]);
-                ctx.beginPath();
-                let started = false;
-                list.forEach((b, idx) => {
-                    const v = b[`ma${p}`];
-                    if (v !== null && v !== undefined) {
-                        const x = xOf(idx);
-                        const y = yOf(v);
-                        if (!started) {
-                            ctx.moveTo(x, y);
-                            started = true;
-                        } else {
-                            ctx.lineTo(x, y);
-                        }
-                    }
-                });
-                ctx.stroke();
-                ctx.restore();
-            });
-
-            // 5. 繪製朱家泓轉折波折線與 H/L 標籤
+            // 5. 繪製朱家泓轉折波折線與 H/L 標籤（已確認轉折為實線；最後一條尚未穿越均線確認之暫時線為虛線）
             const pivots = appState.pivots || [];
             if (pivots.length >= 2) {
-                ctx.save();
-                ctx.strokeStyle = '#1e3a8a';
-                ctx.lineWidth = 2.4;
-                ctx.lineJoin = 'round';
-                ctx.beginPath();
-                pivots.forEach((p, idx) => {
-                    const x = xOf(p.index);
-                    const y = yOf(p.price);
-                    if (idx === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
-                });
-                ctx.stroke();
-                ctx.restore();
+                const lastPivot = pivots[pivots.length - 1];
+                const hasProvisionalTail = !!lastPivot.isProvisional;
+                const solidEndIdx = hasProvisionalTail ? pivots.length - 2 : pivots.length - 1;
+
+                // 5-1. 已確認轉折波段（實線）
+                if (solidEndIdx >= 1) {
+                    ctx.save();
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.lineWidth = 2.4;
+                    ctx.lineJoin = 'round';
+                    ctx.beginPath();
+                    for (let i = 0; i <= solidEndIdx; i++) {
+                        const x = xOf(pivots[i].index);
+                        const y = yOf(pivots[i].price);
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // 5-2. 最後一條尚未跌破/突破均線確認的暫時轉折線（虛線）
+                if (hasProvisionalTail && pivots.length >= 2) {
+                    const prevConfirmed = pivots[pivots.length - 2];
+                    ctx.save();
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.lineWidth = 2.2;
+                    ctx.setLineDash([5, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(xOf(prevConfirmed.index), yOf(prevConfirmed.price));
+                    ctx.lineTo(xOf(lastPivot.index), yOf(lastPivot.price));
+                    ctx.stroke();
+                    ctx.restore();
+                }
             }
 
             pivots.forEach(p => {
                 const x = xOf(p.index);
                 const y = yOf(p.price);
                 const isHigh = p.type === 'HIGH';
+                const isProv = !!p.isProvisional;
 
+                ctx.save();
                 ctx.fillStyle = isHigh ? '#dc2626' : '#059669';
                 ctx.beginPath();
-                ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+                ctx.arc(x, y, isProv ? 3 : 3.5, 0, Math.PI * 2);
                 ctx.fill();
 
-                const labelText = `${p.tag} ${formatPrice(p.price)}`;
+                const labelText = isProv ? `${p.tag}(暫) ${formatPrice(p.price)}` : `${p.tag} ${formatPrice(p.price)}`;
                 ctx.font = '700 10px Inter, sans-serif';
                 const textW = ctx.measureText(labelText).width;
                 const boxW = textW + 8;
@@ -1562,14 +1575,17 @@
                 ctx.fillStyle = isHigh ? 'rgba(254, 226, 226, 0.95)' : 'rgba(209, 250, 229, 0.95)';
                 ctx.strokeStyle = isHigh ? '#fca5a5' : '#6ee7b7';
                 ctx.lineWidth = 1;
+                if (isProv) ctx.setLineDash([3, 2]);
                 ctx.beginPath();
                 ctx.roundRect(boxX, boxY, boxW, boxH, 4);
                 ctx.fill();
                 ctx.stroke();
+                ctx.setLineDash([]);
 
                 ctx.fillStyle = isHigh ? '#991b1b' : '#065f46';
                 ctx.textAlign = 'center';
                 ctx.fillText(labelText, boxX + boxW / 2, boxY + 11);
+                ctx.restore();
             });
 
             // 6. 單指觸控查價十字準星
