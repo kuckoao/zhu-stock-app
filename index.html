@@ -156,7 +156,7 @@
                     </div>
                 </div>
 
-                <!-- 單日成交量、KD(9) 與一鍵輸出/分享 Gemini 專屬分析檔按鈕 -->
+                <!-- 單日成交量、KD(9) 與一鍵分享/輸出 Gemini 專屬分析數據按鈕 -->
                 <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-200/60 flex-wrap">
                     <div class="flex items-center gap-3 text-[11px] text-slate-600">
                         <div>
@@ -171,8 +171,8 @@
                     <button
                         type="button"
                         id="copyMonthDataBtn"
-                        title="一鍵分享／輸出 Gemini 專屬分析檔（.md 含近1個月開高低收量、均線、KD與轉折波）"
-                        aria-label="分享或複製 Gemini 專屬分析檔"
+                        title="喚起 Android 系統分享面板並複製近 1 個月 Gemini 專屬分析數據"
+                        aria-label="分享或複製 Gemini 專屬分析數據"
                         class="inline-flex items-center justify-center p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-xs transition shrink-0"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -310,14 +310,13 @@
     <div id="manualCopyModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
             <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-                <span class="text-xs font-bold text-amber-400">📄 Gemini 專屬技術分析數據（.md 結構化內容）</span>
+                <span class="text-xs font-bold text-amber-400">📄 Gemini 專屬技術分析數據（Markdown 內容）</span>
                 <button type="button" onclick="document.getElementById('manualCopyModal').classList.add('hidden')" class="text-slate-300 hover:text-white text-sm font-bold px-1">✕</button>
             </div>
             <div class="p-3.5 space-y-2.5">
-                <p class="text-xs text-slate-600">下方已為您自動全選完整 Markdown 數據，點擊「<strong>複製</strong>」或「<strong>系統分享存檔</strong>」即可交給 Gemini：</p>
+                <p class="text-xs text-slate-600">下方已為您自動全選完整 Markdown 數據，點擊「<strong>全選複製</strong>」即可直接貼給 Gemini：</p>
                 <textarea id="manualCopyTextarea" readonly rows="10" class="w-full text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:border-emerald-500"></textarea>
                 <div class="flex justify-end gap-2">
-                    <button type="button" onclick="shareCurrentMarkdownFile()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 text-xs font-bold">系統分享存檔</button>
                     <button type="button" onclick="selectAllManualTextarea()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">全選複製</button>
                     <button type="button" onclick="document.getElementById('manualCopyModal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold">關閉</button>
                 </div>
@@ -363,7 +362,7 @@
             '2891': { name: '中信金', market: 'TWSE 上市' },
             '0050': { name: '元大台灣50', market: 'TWSE ETF' },
             '0056': { name: '元大高股息', market: 'TWSE ETF' },
-            '00878': { name: '國泰永續高股息', market: 'TWSE ETF' },
+            '00878': { name: '國泰永續高息', market: 'TWSE ETF' },
             '00919': { name: '群益台灣精選高息', market: 'TWSE ETF' },
             '8069': { name: '元太', market: 'TPEx 上櫃' },
             '6488': { name: '環球晶', market: 'TPEx 上櫃' },
@@ -554,8 +553,7 @@
             crosshairIdx: null,
             pinchStartDist: null,
             pinchStartSpan: 0,
-            intradayTimer: null,
-            lastGeneratedMd: { fileName: '', content: '' }
+            intradayTimer: null
         };
 
         function formatPrice(val) {
@@ -1639,7 +1637,7 @@
 
         /**
          * ============================================================================
-         * 6. 互動操作與 Android 原生分享 / 剪貼簿匯出 Gemini 專屬分析檔
+         * 6. 互動操作與 Android 原生分享面板（同步手勢第一順位喚起）＋ 剪貼簿備援
          * ============================================================================
          */
         function showToast(msg) {
@@ -1840,35 +1838,33 @@
             const mdContent = [...headerLines, ...rows].join('\n');
             const safeCode = (appState.currentCode || 'TW').replace(/[^a-zA-Z0-9_-]/g, '');
             const safeName = (appState.displayName || '台股').replace(/[\\/:*?"<>|\s]/g, '');
-            const fileName = `${safeCode}_${safeName}_${latestBar.fullDate}_技術分析數據.md`;
+            const shareTitle = `${safeCode}_${safeName}_${latestBar.fullDate}_技術分析數據`;
 
-            appState.lastGeneratedMd = { fileName, content: mdContent };
-            return { fileName, mdContent, titleLabel };
+            return { shareTitle, mdContent, titleLabel };
         }
 
-        async function shareCurrentMarkdownFile() {
-            const { fileName, content } = appState.lastGeneratedMd;
-            if (!content) return false;
+        function copyTextFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '16px';
+            ta.style.left = '16px';
+            ta.style.width = '1px';
+            ta.style.height = '1px';
+            ta.style.opacity = '0.01';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            let ok = false;
             try {
-                if (navigator.share) {
-                    const mdFile = new File([content], fileName, { type: 'text/markdown' });
-                    if (navigator.canShare && navigator.canShare({ files: [mdFile] })) {
-                        await navigator.share({
-                            title: fileName,
-                            files: [mdFile]
-                        });
-                        return true;
-                    }
-                    await navigator.share({
-                        title: fileName,
-                        text: content
-                    });
-                    return true;
-                }
-            } catch (err) {
-                if (err && err.name === 'AbortError') return true;
+                ok = Boolean(document.execCommand('copy'));
+            } catch (_) {
+                ok = false;
             }
-            return false;
+            document.body.removeChild(ta);
+            return ok;
         }
 
         function selectAllManualTextarea() {
@@ -1877,10 +1873,9 @@
             ta.focus();
             ta.select();
             ta.setSelectionRange(0, ta.value.length);
-            try {
-                document.execCommand('copy');
+            if (copyTextFallback(ta.value)) {
                 showToast('✅ 已複製全部 Markdown 數據，可直接貼給 Gemini！');
-            } catch (_) {}
+            }
         }
 
         function openManualCopyModal(text) {
@@ -1893,55 +1888,47 @@
             }, 60);
         }
 
-        // 一鍵分享／輸出 Gemini 專屬 Markdown 分析檔（相容 Android WebView / TWA 與桌面瀏覽器）
-        async function exportGeminiMarkdownFile() {
+        // 點擊事件第一順位「同步」呼叫 navigator.share（保留使用者點擊手勢，100% 喚起 Android 系統分享面板）
+        function exportGeminiMarkdownFile() {
             if (!appState.fullData || appState.fullData.length === 0) {
-                showToast('請先輸入股名/代號或點選快捷查詢後再匯出數據');
+                showToast('請先輸入股名/代號或點選快捷查詢後再分享數據');
                 return;
             }
 
-            const { fileName, mdContent, titleLabel } = buildGeminiMarkdownPayload();
+            const { shareTitle, mdContent, titleLabel } = buildGeminiMarkdownPayload();
 
-            // 1. 優先寫入剪貼簿（方便直接貼進 Gemini 聊天室）
-            let copiedSuccess = false;
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(mdContent);
-                    copiedSuccess = true;
-                }
-            } catch (_) {}
-
-            if (!copiedSuccess) {
-                const ta = document.createElement('textarea');
-                ta.value = mdContent;
-                ta.setAttribute('readonly', '');
-                ta.style.position = 'fixed';
-                ta.style.top = '16px';
-                ta.style.left = '16px';
-                ta.style.width = '1px';
-                ta.style.height = '1px';
-                ta.style.opacity = '0.01';
-                document.body.appendChild(ta);
-                ta.focus();
-                ta.select();
-                ta.setSelectionRange(0, mdContent.length);
-                try {
-                    copiedSuccess = Boolean(document.execCommand('copy'));
-                } catch (_) {
-                    copiedSuccess = false;
-                }
-                document.body.removeChild(ta);
+            // 同步寫入剪貼簿作為雙重保障（不透過 await 阻斷手勢）
+            let syncCopied = copyTextFallback(mdContent);
+            if (!syncCopied && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(mdContent).catch(() => {});
             }
 
-            // 2. 喚起 Android 原生系統分享面板（可存至雲端硬碟 / 傳送 .md 檔 / 複製）
-            const shared = await shareCurrentMarkdownFile();
-            if (shared) {
-                showToast(`✅ 已開啟系統分享「${fileName}」${copiedSuccess ? '（並已同步複製到剪貼簿）' : ''}`);
+            // 第一順位同步呼叫 Android 原生系統分享面板（純文字標題 + 完整 Markdown 內容，Android 100% 支援）
+            if (typeof navigator.share === 'function') {
+                navigator.share({
+                    title: shareTitle,
+                    text: mdContent
+                }).then(() => {
+                    showToast(`✅ 已透過系統分享「${titleLabel}」技術分析數據！`);
+                }).catch((err) => {
+                    if (err && err.name === 'AbortError') {
+                        if (syncCopied) {
+                            showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
+                        }
+                        return;
+                    }
+                    // 若環境（如 Google 沙盒）拒絕系統分享，自動改用剪貼簿或全選彈窗
+                    if (syncCopied) {
+                        showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
+                    } else {
+                        openManualCopyModal(mdContent);
+                    }
+                });
                 return;
             }
 
-            // 3. 桌面瀏覽器環境退回標準檔案下載 + 剪貼簿提示
-            if (copiedSuccess) {
+            // 不支援 navigator.share 的桌面瀏覽器環境
+            if (syncCopied) {
                 showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
             } else {
                 openManualCopyModal(mdContent);
