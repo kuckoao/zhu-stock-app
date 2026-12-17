@@ -158,7 +158,7 @@
 
                 <!-- 單日成交量、KD(9) 與一鍵分享/輸出 Gemini 專屬分析數據按鈕 -->
                 <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-200/60 flex-wrap">
-                    <div class="flex items-center gap-3 text-[11px] text-slate-600">
+                    <div class="flex items-center gap-3 text-[11px] text-slate-600 flex-wrap">
                         <div>
                             <span class="text-slate-400">成交量：</span>
                             <span id="inspectVolume" class="font-extrabold text-slate-800">--</span>
@@ -179,11 +179,6 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                         </svg>
                     </button>
-                </div>
-
-                <!-- 均線即時數值與方向箭頭 -->
-                <div id="maReadoutRow" class="flex items-center gap-2 mt-2 pt-2 border-t border-slate-200/60 overflow-x-auto no-scrollbar text-[11px]">
-                    <span class="text-slate-400 shrink-0">均線方向：等待查詢</span>
                 </div>
             </div>
         </section>
@@ -248,9 +243,9 @@
             </div>
         </section>
 
-        <!-- 互動式 K 線與轉折波畫布 -->
+        <!-- 互動式 K 線轉折波 + 成交量(含5/10日均量) + KD(9,3,3) 三合一連動畫布 -->
         <section class="px-4 py-1">
-            <div id="chartContainer" class="relative w-full h-[370px] sm:h-[430px] bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden select-none">
+            <div id="chartContainer" class="relative w-full h-[520px] sm:h-[580px] bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden select-none">
                 <canvas id="klineCanvas" class="w-full h-full block cursor-crosshair"></canvas>
 
                 <!-- 首次開啟待機提示層 -->
@@ -260,7 +255,7 @@
                     </div>
                     <p class="text-sm font-extrabold text-slate-800">請輸入台股股名／代號或點選上方快捷</p>
                     <p class="text-xs text-slate-500 leading-relaxed">
-                        支援加權指數、上市櫃全市場中文股名與代號即時查詢<br>自動繪製客觀均線轉折波連線與盤中最新報價
+                        支援加權指數、上市櫃全市場中文股名與代號即時查詢<br>同步繪製 K 線轉折波、成交量(5/10日均量)與 KD(9) 指標
                     </p>
                 </div>
 
@@ -270,13 +265,13 @@
                     <span id="loadingText" class="text-xs font-bold text-slate-600">正在同步台股歷史K線與當天盤中報價...</span>
                 </div>
 
-                <!-- 左上角浮動顯示天數徽章 -->
-                <div id="visibleDaysBadge" class="hidden absolute top-2.5 left-3 pointer-events-none bg-slate-900/75 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-xs">
+                <!-- 左上角浮動顯示天數徽章（移至均線列下方，避免遮擋 K 線圖內頂部均線數值） -->
+                <div id="visibleDaysBadge" class="hidden absolute top-7 left-3 pointer-events-none bg-slate-900/75 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-xs">
                     顯示 22 日
                 </div>
             </div>
             <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 px-1">
-                <span>提示：單指滑動查價｜雙指張開放大(日K變寬)｜雙指捏合縮小(日數變多)</span>
+                <span>提示：單指滑動同步查價｜雙指縮放同步放大縮小</span>
                 <button type="button" id="resetZoomBtn" class="text-amber-600 font-bold hover:underline">重設比例</button>
             </div>
         </section>
@@ -566,6 +561,17 @@
                 return num.toFixed(1).replace(/\.0$/, '');
             }
             return num.toFixed(2).replace(/\.00$/, '');
+        }
+
+        function formatVolumeLabel(rawVol, isIndex = false) {
+            if (rawVol === null || rawVol === undefined || isNaN(rawVol) || rawVol <= 0) return '0';
+            if (isIndex) {
+                const yi = rawVol / 100000000;
+                return yi >= 100 ? `${yi.toFixed(0)}億` : `${yi.toFixed(1)}億`;
+            }
+            const lots = rawVol / 1000;
+            if (lots >= 10000) return `${(lots / 10000).toFixed(1)}萬`;
+            return Math.round(lots).toLocaleString('en-US');
         }
 
         ensureTaiwanStockDirectory();
@@ -983,7 +989,7 @@
 
         /**
          * ============================================================================
-         * 4. 朱家泓技術分析核心演算法（均線計算 + KD(9) + 客觀均線穿越轉折波）
+         * 4. 朱家泓技術分析核心演算法（均線 + 5/10日均量 + KD(9) + 客觀均線穿越轉折波）
          * ============================================================================
          */
         function calculateAllMAs(bars) {
@@ -1004,6 +1010,24 @@
                     }
                 });
 
+                // 5 日均量 & 10 日均量
+                if (i >= 4) {
+                    let vSum5 = 0;
+                    for (let j = 0; j < 5; j++) vSum5 += (bars[i - j].volume || 0);
+                    bars[i].vma5 = vSum5 / 5;
+                } else {
+                    bars[i].vma5 = null;
+                }
+
+                if (i >= 9) {
+                    let vSum10 = 0;
+                    for (let j = 0; j < 10; j++) vSum10 += (bars[i - j].volume || 0);
+                    bars[i].vma10 = vSum10 / 10;
+                } else {
+                    bars[i].vma10 = null;
+                }
+
+                // KD(9, 3, 3)
                 const startKd = Math.max(0, i - 8);
                 let highest9 = -Infinity;
                 let lowest9 = Infinity;
@@ -1217,7 +1241,6 @@
             if (!bars || bars.length === 0) return;
             const safeIdx = Math.max(0, Math.min(bars.length - 1, idx));
             const bar = bars[safeIdx];
-            const prevBar = safeIdx > 0 ? bars[safeIdx - 1] : null;
 
             document.getElementById('inspectDate').textContent = bar.isIntraday ? `${bar.date}(盤中)` : bar.date;
             document.getElementById('inspectOpen').textContent = formatPrice(bar.open);
@@ -1244,29 +1267,6 @@
             if (inspectKdEl && bar.k9 != null && bar.d9 != null) {
                 inspectKdEl.textContent = `K ${bar.k9.toFixed(1)} / D ${bar.d9.toFixed(1)}`;
             }
-
-            const readoutRow = document.getElementById('maReadoutRow');
-            const maList = [
-                { p: 5, label: '5MA', color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200' },
-                { p: 10, label: '10MA', color: 'text-sky-600', bg: 'bg-sky-50 border-sky-200' },
-                { p: 20, label: '20MA', color: 'text-purple-600', bg: 'bg-purple-50 border-purple-200' },
-                { p: 60, label: '60MA', color: 'text-teal-600', bg: 'bg-teal-50 border-teal-200' }
-            ];
-
-            readoutRow.innerHTML = maList.map(m => {
-                const val = bar[`ma${m.p}`];
-                const prevVal = prevBar ? prevBar[`ma${m.p}`] : null;
-                let dirHtml = '<span class="text-slate-400">-</span>';
-                if (val != null && prevVal != null) {
-                    if (val > prevVal) dirHtml = '<span class="text-red-600 font-black">↑</span>';
-                    else if (val < prevVal) dirHtml = '<span class="text-emerald-600 font-black">↓</span>';
-                    else dirHtml = '<span class="text-slate-500 font-bold">→</span>';
-                }
-                const isBase = m.p === appState.maPeriod;
-                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border ${m.bg} ${isBase ? 'ring-1 ring-slate-400' : ''} shrink-0 font-bold ${m.color}">
-                    ${m.label}${isBase ? '(基準)' : ''} ${formatPrice(val)} ${dirHtml}
-                </span>`;
-            }).join('');
         }
 
         function updateTrendAnalysisCard() {
@@ -1364,7 +1364,7 @@
 
         /**
          * ============================================================================
-         * 5. 畫布繪圖引擎
+         * 5. 三合一連動畫布繪圖引擎：K線轉折波 + 成交量(5/10均量) + KD(9,3,3)
          * ============================================================================
          */
         function drawChart() {
@@ -1402,13 +1402,86 @@
                 return;
             }
 
+            // 共同 X 軸邊界，確保三張圖表日期完全對齊且同步縮放
             const padLeft = 10;
-            const padRight = 54;
-            const padTop = 26;
-            const padBottom = 26;
+            const padRight = 56;
             const plotW = width - padLeft - padRight;
-            const plotH = height - padTop - padBottom;
 
+            // 垂直三區塊配置：主圖 K 線 (~50%) + 成交量圖 (~16%) + KD 指標圖 (~20%) + 底部日期列
+            const kTop = 26;
+            const kH = Math.round(height * 0.50);
+            const kBottom = kTop + kH;
+
+            const volTop = kBottom + 24;
+            const volH = Math.round(height * 0.16);
+            const volBottom = volTop + volH;
+
+            const kdTop = volBottom + 24;
+            const kdH = Math.max(60, height - kdTop - 24);
+            const kdBottom = kdTop + kdH;
+
+            const count = visibleBars.length;
+            const stepX = plotW / count;
+            const idxToX = (localIdx) => padLeft + (localIdx + 0.5) * stepX;
+
+            // 當前查價 K 棒索引（供主圖均線列、成交量均量列與 KD 列同步顯示）
+            const inspectIdx = appState.crosshairIdx != null && appState.crosshairIdx >= startIdx && appState.crosshairIdx < endIdx
+                ? appState.crosshairIdx
+                : (endIdx - 1);
+            const focusBar = fullBars[inspectIdx] || visibleBars[visibleBars.length - 1];
+            const prevFocusBar = inspectIdx > 0 ? fullBars[inspectIdx - 1] : null;
+
+            // ------------------------------------------------------------------
+            // A-0. 主圖內上方：均線即時數值與方向箭頭列（自動縮放確保 5/10/20/60MA 完整顯示）
+            // ------------------------------------------------------------------
+            ctx.save();
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            const maLegendItems = [
+                { p: 5, label: '5M', color: '#d97706' },
+                { p: 10, label: '10M', color: '#0284c7' },
+                { p: 20, label: '20M', color: '#9333ea' },
+                { p: 60, label: '60M', color: '#0d9488' }
+            ];
+            const maTexts = maLegendItems.map(m => {
+                const val = focusBar[`ma${m.p}`];
+                const prevVal = prevFocusBar ? prevFocusBar[`ma${m.p}`] : null;
+                let arrow = '';
+                if (val != null && prevVal != null) {
+                    if (val > prevVal) arrow = '↑';
+                    else if (val < prevVal) arrow = '↓';
+                    else arrow = '→';
+                }
+                return {
+                    color: m.color,
+                    text: `${m.label}${m.p === appState.maPeriod ? '*' : ''} ${formatPrice(val)}${arrow}`
+                };
+            });
+
+            const maHeaderY = 12;
+            const availW = width - padLeft - 8;
+            let maFontSize = 9.5;
+            let maGap = 8;
+            const measureTotal = (fs, gap) => {
+                ctx.font = `700 ${fs}px Inter, sans-serif`;
+                return maTexts.reduce((acc, item) => acc + ctx.measureText(item.text).width, 0) + gap * (maTexts.length - 1);
+            };
+            while (maFontSize > 7.5 && measureTotal(maFontSize, maGap) > availW) {
+                maFontSize -= 0.5;
+                maGap = Math.max(4, maGap - 1);
+            }
+            ctx.font = `700 ${maFontSize}px Inter, sans-serif`;
+            let cursorX = padLeft;
+            maTexts.forEach(item => {
+                ctx.fillStyle = item.color;
+                ctx.fillText(item.text, cursorX, maHeaderY);
+                cursorX += ctx.measureText(item.text).width + maGap;
+            });
+            ctx.restore();
+
+            // ------------------------------------------------------------------
+            // A. 主圖：K 線轉折波與疊加均線
+            // ------------------------------------------------------------------
             let minPrice = Infinity;
             let maxPrice = -Infinity;
             visibleBars.forEach(b => {
@@ -1431,12 +1504,9 @@
             minPrice -= pricePad;
             maxPrice += pricePad;
 
-            const yToPx = (val) => padTop + ((maxPrice - val) / (maxPrice - minPrice)) * plotH;
-            const count = visibleBars.length;
-            const stepX = plotW / count;
-            const idxToX = (localIdx) => padLeft + (localIdx + 0.5) * stepX;
+            const yToPx = (val) => kTop + ((maxPrice - val) / (maxPrice - minPrice)) * kH;
 
-            // 1. 水平網格線與右側價格刻度
+            // 主圖水平網格線與右側價格刻度
             ctx.strokeStyle = '#f1f5f9';
             ctx.lineWidth = 1;
             ctx.fillStyle = '#64748b';
@@ -1447,7 +1517,7 @@
             const gridRows = 4;
             for (let g = 0; g <= gridRows; g++) {
                 const ratio = g / gridRows;
-                const y = padTop + ratio * plotH;
+                const y = kTop + ratio * kH;
                 const priceVal = maxPrice - ratio * (maxPrice - minPrice);
 
                 ctx.beginPath();
@@ -1458,17 +1528,7 @@
                 ctx.fillText(formatPrice(priceVal), padLeft + plotW + 6, y);
             }
 
-            // 2. 底部日期刻度
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            const tickStep = Math.max(1, Math.floor(count / 4));
-            for (let i = 0; i < count; i += tickStep) {
-                const x = idxToX(i);
-                ctx.fillStyle = '#94a3b8';
-                ctx.fillText(visibleBars[i].date, x, padTop + plotH + 7);
-            }
-
-            // 3. 疊加均線 (5MA / 10MA / 20MA / 60MA)
+            // 疊加均線 (5MA / 10MA / 20MA / 60MA)
             [60, 20, 10, 5].forEach(p => {
                 if (!appState.overlayMas.has(p)) return;
                 const cfg = OVERLAY_MA_CONFIG[p];
@@ -1494,7 +1554,7 @@
                 ctx.restore();
             });
 
-            // 4. 繪製 K 線蠟燭圖
+            // 繪製 K 線蠟燭圖
             const candleW = Math.max(2, Math.min(18, stepX * 0.68));
             for (let i = 0; i < count; i++) {
                 const b = visibleBars[i];
@@ -1520,12 +1580,12 @@
                 ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
             }
 
-            // 5. 繪製朱家泓轉折波折線（已確認為實線；最後一條進行中為虛線）
+            // 繪製朱家泓轉折波折線（已確認為實線；最後一條進行中為虛線）
             const allPivots = appState.pivots || [];
             if (allPivots.length >= 2) {
                 ctx.save();
                 ctx.strokeStyle = '#1e3a8a';
-                ctx.lineWidth = 2.3;
+                ctx.lineWidth = 2.2;
                 ctx.lineJoin = 'round';
                 ctx.lineCap = 'round';
 
@@ -1542,7 +1602,7 @@
                 }
 
                 ctx.beginPath();
-                ctx.rect(padLeft, padTop, plotW, plotH);
+                ctx.rect(padLeft, kTop, plotW, kH);
                 ctx.clip();
 
                 for (let k = drawFrom; k < lastVisPivotArrIdx; k++) {
@@ -1554,11 +1614,8 @@
                     const y2 = yToPx(p2.price);
 
                     ctx.beginPath();
-                    if (p2.isProvisional) {
-                        ctx.setLineDash([5, 4]);
-                    } else {
-                        ctx.setLineDash([]);
-                    }
+                    if (p2.isProvisional) ctx.setLineDash([5, 4]);
+                    else ctx.setLineDash([]);
                     ctx.moveTo(x1, y1);
                     ctx.lineTo(x2, y2);
                     ctx.stroke();
@@ -1575,22 +1632,22 @@
 
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+                ctx.arc(x, y, 3.4, 0, Math.PI * 2);
                 ctx.fillStyle = isH ? '#dc2626' : '#059669';
                 ctx.fill();
-                ctx.lineWidth = 1.5;
+                ctx.lineWidth = 1.4;
                 ctx.strokeStyle = '#ffffff';
                 ctx.stroke();
 
                 const labelText = `${p.label}${p.isProvisional ? '(暫)' : ''} ${formatPrice(p.price)}`;
-                ctx.font = '700 10px Inter, sans-serif';
+                ctx.font = '700 9.5px Inter, sans-serif';
                 const textW = ctx.measureText(labelText).width;
-                const boxW = textW + 8;
-                const boxH = 15;
+                const boxW = textW + 7;
+                const boxH = 14;
                 const boxX = Math.max(padLeft + 2, Math.min(padLeft + plotW - boxW - 2, x - boxW / 2));
                 const boxY = isH
-                    ? Math.max(4, y - boxH - 6)
-                    : Math.min(height - padBottom - boxH - 2, y + 6);
+                    ? Math.max(kTop + 2, y - boxH - 5)
+                    : Math.min(kBottom - boxH - 2, y + 5);
 
                 ctx.fillStyle = isH ? 'rgba(254, 226, 226, 0.94)' : 'rgba(209, 250, 229, 0.94)';
                 ctx.strokeStyle = isH ? '#fca5a5' : '#6ee7b7';
@@ -1609,7 +1666,188 @@
                 ctx.restore();
             });
 
-            // 6. 繪製十字線查價游標
+            // ------------------------------------------------------------------
+            // B. 副圖一：成交量柱狀圖 + 5日均量線 + 10日均量線
+            // ------------------------------------------------------------------
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padLeft, volTop - 16);
+            ctx.lineTo(width - padRight + 48, volTop - 16);
+            ctx.stroke();
+
+            ctx.font = '700 10px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            const volUnit = appState.isIndex ? '量' : '量(張)';
+            ctx.fillStyle = '#334155';
+            ctx.fillText(`${volUnit} ${formatVolumeLabel(focusBar.volume, appState.isIndex)}`, padLeft, volTop - 8);
+
+            const v5Text = `5均 ${formatVolumeLabel(focusBar.vma5, appState.isIndex)}`;
+            ctx.fillStyle = '#d97706';
+            ctx.fillText(v5Text, padLeft + 88, volTop - 8);
+
+            const v10Text = `10均 ${formatVolumeLabel(focusBar.vma10, appState.isIndex)}`;
+            ctx.fillStyle = '#0284c7';
+            ctx.fillText(v10Text, padLeft + 168, volTop - 8);
+
+            let maxVol = 0;
+            visibleBars.forEach(b => {
+                if ((b.volume || 0) > maxVol) maxVol = b.volume;
+                if ((b.vma5 || 0) > maxVol) maxVol = b.vma5;
+                if ((b.vma10 || 0) > maxVol) maxVol = b.vma10;
+            });
+            if (maxVol <= 0) maxVol = 1;
+            maxVol *= 1.1;
+
+            const volToY = (v) => volBottom - (Math.max(0, v) / maxVol) * volH;
+
+            // 成交量網格與右側刻度
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.fillStyle = '#64748b';
+            ctx.font = '600 9.5px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            [0, 0.5, 1].forEach(ratio => {
+                const y = volBottom - ratio * volH;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(padLeft + plotW, y);
+                ctx.stroke();
+                if (ratio > 0) {
+                    ctx.fillText(formatVolumeLabel(maxVol * ratio, appState.isIndex), padLeft + plotW + 6, y);
+                }
+            });
+
+            // 成交量柱狀
+            for (let i = 0; i < count; i++) {
+                const b = visibleBars[i];
+                const x = idxToX(i);
+                const isUp = b.close >= b.open;
+                const yTop = volToY(b.volume || 0);
+                const barH = Math.max(1, volBottom - yTop);
+                ctx.fillStyle = isUp ? 'rgba(220, 38, 38, 0.72)' : 'rgba(5, 150, 105, 0.72)';
+                ctx.fillRect(x - candleW / 2, yTop, candleW, barH);
+            }
+
+            // 5日均量線 (琥珀橘)
+            ctx.save();
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            let v5Started = false;
+            for (let i = 0; i < count; i++) {
+                const v = visibleBars[i].vma5;
+                if (v == null) continue;
+                const x = idxToX(i);
+                const y = volToY(v);
+                if (!v5Started) { ctx.moveTo(x, y); v5Started = true; }
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // 10日均量線 (天藍)
+            ctx.save();
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            let v10Started = false;
+            for (let i = 0; i < count; i++) {
+                const v = visibleBars[i].vma10;
+                if (v == null) continue;
+                const x = idxToX(i);
+                const y = volToY(v);
+                if (!v10Started) { ctx.moveTo(x, y); v10Started = true; }
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // ------------------------------------------------------------------
+            // C. 副圖二：KD(9, 3, 3) 指標圖（含 20 / 50 / 80 參考線）
+            // ------------------------------------------------------------------
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padLeft, kdTop - 16);
+            ctx.lineTo(width - padRight + 48, kdTop - 16);
+            ctx.stroke();
+
+            ctx.font = '700 10px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#334155';
+            ctx.fillText('KD(9,3,3)', padLeft, kdTop - 8);
+            ctx.fillStyle = '#dc2626';
+            ctx.fillText(`K ${focusBar.k9 != null ? focusBar.k9.toFixed(1) : '--'}`, padLeft + 62, kdTop - 8);
+            ctx.fillStyle = '#2563eb';
+            ctx.fillText(`D ${focusBar.d9 != null ? focusBar.d9.toFixed(1) : '--'}`, padLeft + 114, kdTop - 8);
+
+            const kdToY = (v) => kdBottom - (Math.max(0, Math.min(100, v)) / 100) * kdH;
+
+            // 20 / 50 / 80 水平虛線參考線
+            [20, 50, 80].forEach(level => {
+                const y = kdToY(level);
+                ctx.save();
+                ctx.strokeStyle = level === 50 ? '#cbd5e1' : '#e2e8f0';
+                ctx.setLineDash([3, 3]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(padLeft + plotW, y);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 9.5px Inter, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(String(level), padLeft + plotW + 6, y);
+            });
+
+            // K 線（紅）
+            ctx.save();
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const x = idxToX(i);
+                const y = kdToY(visibleBars[i].k9 ?? 50);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // D 線（藍）
+            ctx.save();
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const x = idxToX(i);
+                const y = kdToY(visibleBars[i].d9 ?? 50);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // ------------------------------------------------------------------
+            // D. 共同底部日期刻度（與上方三圖完全對齊）
+            // ------------------------------------------------------------------
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#64748b';
+            ctx.font = '600 10px Inter, sans-serif';
+            const tickStep = Math.max(1, Math.floor(count / 4));
+            for (let i = 0; i < count; i += tickStep) {
+                const x = idxToX(i);
+                ctx.fillText(visibleBars[i].date, x, kdBottom + 6);
+            }
+
+            // ------------------------------------------------------------------
+            // E. 三圖貫穿式垂直十字線查價游標
+            // ------------------------------------------------------------------
             if (appState.crosshairIdx != null && appState.crosshairIdx >= startIdx && appState.crosshairIdx < endIdx) {
                 const localIdx = appState.crosshairIdx - startIdx;
                 const cx = idxToX(localIdx);
@@ -1620,11 +1858,13 @@
                 ctx.lineWidth = 1;
                 ctx.setLineDash([3, 3]);
 
+                // 貫穿 K線 + 成交量 + KD 三張圖的垂直線
                 ctx.beginPath();
-                ctx.moveTo(cx, padTop);
-                ctx.lineTo(cx, padTop + plotH);
+                ctx.moveTo(cx, kTop);
+                ctx.lineTo(cx, kdBottom);
                 ctx.stroke();
 
+                // K線主圖水平價位線
                 ctx.beginPath();
                 ctx.moveTo(padLeft, cy);
                 ctx.lineTo(padLeft + plotW, cy);
@@ -1888,7 +2128,6 @@
             }, 60);
         }
 
-        // 點擊事件第一順位「同步」呼叫 navigator.share（保留使用者點擊手勢，100% 喚起 Android 系統分享面板）
         function exportGeminiMarkdownFile() {
             if (!appState.fullData || appState.fullData.length === 0) {
                 showToast('請先輸入股名/代號或點選快捷查詢後再分享數據');
@@ -1897,13 +2136,11 @@
 
             const { shareTitle, mdContent, titleLabel } = buildGeminiMarkdownPayload();
 
-            // 同步寫入剪貼簿作為雙重保障（不透過 await 阻斷手勢）
             let syncCopied = copyTextFallback(mdContent);
             if (!syncCopied && navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(mdContent).catch(() => {});
             }
 
-            // 第一順位同步呼叫 Android 原生系統分享面板（純文字標題 + 完整 Markdown 內容，Android 100% 支援）
             if (typeof navigator.share === 'function') {
                 navigator.share({
                     title: shareTitle,
@@ -1917,7 +2154,6 @@
                         }
                         return;
                     }
-                    // 若環境（如 Google 沙盒）拒絕系統分享，自動改用剪貼簿或全選彈窗
                     if (syncCopied) {
                         showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
                     } else {
@@ -1927,7 +2163,6 @@
                 return;
             }
 
-            // 不支援 navigator.share 的桌面瀏覽器環境
             if (syncCopied) {
                 showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
             } else {
@@ -2107,7 +2342,7 @@
 
         /**
          * ============================================================================
-         * 7. 畫布滑鼠與手機觸控互動（單指查價、雙指縮放）
+         * 7. 畫布滑鼠與手機觸控互動（單指查價、雙指縮放，三圖同步）
          * ============================================================================
          */
         const klineCanvas = document.getElementById('klineCanvas');
@@ -2115,7 +2350,7 @@
         function getBarIndexFromClientX(clientX) {
             const rect = klineCanvas.getBoundingClientRect();
             const padLeft = 10;
-            const padRight = 54;
+            const padRight = 56;
             const plotW = rect.width - padLeft - padRight;
             const relX = Math.max(0, Math.min(plotW, clientX - rect.left - padLeft));
             const count = appState.visibleEndIdx - appState.visibleStartIdx;
