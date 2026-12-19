@@ -1,2440 +1,1389 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>朱家泓技術分析：台股轉折波App</title>
-    <link rel="manifest" href="./manifest.json">
-    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
-    <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="朱家泓轉折波">
-    <meta name="theme-color" content="#0f172a">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #f1f5f9;
-            color: #0f172a;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        #chartContainer {
-            touch-action: pan-y;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>朱家泓技術分析：台股轉折波App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding-bottom: 28px;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas { touch-action: pan-y; }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col items-center pb-8">
+<body class="max-w-md mx-auto min-h-screen bg-slate-100 shadow-xl">
 
-    <!-- 主容器 -->
-    <div class="w-full max-w-2xl bg-white min-h-screen sm:min-h-0 sm:my-4 sm:rounded-3xl sm:shadow-xl overflow-hidden flex flex-col border border-slate-200/80">
-
-        <!-- 頂部深藍標題與搜尋列 -->
-        <header class="bg-slate-900 text-white px-4 pt-4 pb-3.5 shadow-md">
-            <div class="flex items-center justify-between gap-2 mb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center shadow-inner font-black text-base tracking-tighter text-white shrink-0">
-                        朱
-                    </div>
-                    <div>
-                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">轉折波實戰看盤</h1>
-                        <p class="text-[11px] text-slate-400">活用技術分析寶典｜客觀均線轉折法則</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span id="dataSourceBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                        <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                        <span id="dataSourceText">待機中</span>
-                    </span>
-                    <button
-                        type="button"
-                        id="refreshQuoteBtn"
-                        title="立即更新當天盤中最新報價"
-                        class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 border border-slate-700 flex items-center justify-center text-amber-400 transition"
-                    >
-                        <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 搜尋輸入框 -->
-            <div class="relative">
-                <form id="searchForm" class="flex gap-2">
-                    <div class="relative flex-1">
-                        <input
-                            type="text"
-                            id="stockInput"
-                            value=""
-                            autocomplete="off"
-                            placeholder="輸入台股股名或代號 (如 加權指數、欣興、2330)"
-                            class="w-full bg-slate-800/90 text-white placeholder-slate-400 text-sm rounded-xl pl-3.5 pr-8 py-2.5 border border-slate-700 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition"
-                        />
-                        <button type="button" id="clearInputBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs p-1">✕</button>
-                    </div>
-                    <button
-                        type="submit"
-                        id="searchBtn"
-                        class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-sm px-4 py-2.5 rounded-xl shadow transition shrink-0"
-                    >
-                        查詢
-                    </button>
-                </form>
-
-                <!-- 即時自動完成聯想清單 -->
-                <div id="autocompleteDropdown" class="hidden absolute left-0 right-16 top-full mt-1.5 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl z-40 max-h-60 overflow-y-auto divide-y divide-slate-700/80"></div>
-            </div>
-
-            <!-- 快捷股票標籤（第1個為台股上市加權指數） -->
-            <div class="flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar text-xs">
-                <span class="text-slate-400 shrink-0 text-[11px]">快捷：</span>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 font-semibold shrink-0 transition" data-code="^TWII">加權指數</button>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0 transition" data-code="2330">2330 台積電</button>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0 transition" data-code="3037">3037 欣興</button>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0 transition" data-code="3661">3661 世芯-KY</button>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0 transition" data-code="2454">2454 聯發科</button>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0 transition" data-code="6223">6223 旺矽</button>
-                <button type="button" class="quick-stock-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0 transition" data-code="2317">2317 鴻海</button>
-            </div>
-        </header>
-
-        <!-- 訊息通知條 -->
-        <div id="toastBox" class="hidden mx-4 mt-3 px-3.5 py-2.5 rounded-xl text-xs font-medium bg-amber-50 text-amber-900 border border-amber-200 flex items-center justify-between gap-2">
-            <span id="toastMsg">提示訊息</span>
-            <button type="button" onclick="document.getElementById('toastBox').classList.add('hidden')" class="text-amber-700 font-bold">✕</button>
+  <!-- 頂部深藍標題與搜尋區 -->
+  <header class="bg-[#0f172a] text-white px-4 pt-3 pb-3 rounded-b-3xl shadow-md sticky top-0 z-30">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center font-black text-xl text-amber-200 shadow-inner shrink-0 border border-red-400/30">
+          朱
         </div>
-
-        <!-- 股票報價與動態查價數據卡 -->
-        <section class="px-4 pt-3.5 pb-2">
-            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/90">
-                <div class="flex items-start justify-between gap-2">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h2 id="stockTitle" class="text-lg sm:text-xl font-black text-slate-900">尚未選擇標的</h2>
-                            <span id="marketTag" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">請輸入查詢</span>
-                        </div>
-                        <p id="dateRangeLabel" class="text-[11px] text-slate-500 mt-0.5">請輸入台股股名/代號或點選上方快捷開始看盤</p>
-                    </div>
-                    <div class="text-right">
-                        <div id="latestClose" class="text-xl sm:text-2xl font-black tracking-tight text-slate-400">--</div>
-                        <div id="latestChange" class="text-xs font-bold text-slate-400">--</div>
-                    </div>
-                </div>
-
-                <!-- 單日 OHLC 查價數據列 -->
-                <div class="grid grid-cols-5 gap-1 mt-3 pt-2.5 border-t border-slate-200/80 text-center">
-                    <div>
-                        <span class="block text-[10px] text-slate-400">查價日</span>
-                        <span id="inspectDate" class="text-xs font-bold text-slate-700">--</span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] text-slate-400">開盤</span>
-                        <span id="inspectOpen" class="text-xs font-bold text-slate-700">--</span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] text-slate-400">最高</span>
-                        <span id="inspectHigh" class="text-xs font-bold text-red-600">--</span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] text-slate-400">最低</span>
-                        <span id="inspectLow" class="text-xs font-bold text-emerald-600">--</span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] text-slate-400">收盤/現價</span>
-                        <span id="inspectClose" class="text-xs font-bold text-slate-900">--</span>
-                    </div>
-                </div>
-
-                <!-- 單日成交量、KD(9) 與一鍵分享/輸出 Gemini 專屬分析數據按鈕 -->
-                <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-200/60 flex-wrap">
-                    <div class="flex items-center gap-3 text-[11px] text-slate-600 flex-wrap">
-                        <div>
-                            <span class="text-slate-400">成交量：</span>
-                            <span id="inspectVolume" class="font-extrabold text-slate-800">--</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-400">KD(9)：</span>
-                            <span id="inspectKd" class="font-extrabold text-indigo-700">--</span>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        id="copyMonthDataBtn"
-                        title="喚起 Android 系統分享面板並複製近 1 個月 Gemini 專屬分析數據"
-                        aria-label="分享或複製 Gemini 專屬分析數據"
-                        class="inline-flex items-center justify-center p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-xs transition shrink-0"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- 控制面板：轉折基準均線 + 疊加均線 + 時間區間 -->
-        <section class="px-4 py-2 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 flex-1">
-                    <button type="button" class="ma-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition" data-ma="5">5MA 短線</button>
-                    <button type="button" class="ma-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition" data-ma="10">10MA 中線</button>
-                    <button type="button" class="ma-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition" data-ma="20">20MA 長線</button>
-                </div>
-                <div class="flex items-center gap-2 text-[11px] text-slate-500 shrink-0">
-                    <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-red-600 inline-block"></i>紅K漲</span>
-                    <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block"></i>綠K跌</span>
-                    <span class="inline-flex items-center gap-1"><i class="w-3 h-0.5 bg-blue-900 inline-block"></i>轉折波</span>
-                </div>
-            </div>
-
-            <!-- 疊加均線複選列 -->
-            <div class="flex items-center justify-between gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200/80">
-                <span class="text-[11px] font-bold text-slate-500 shrink-0">疊加均線：</span>
-                <div class="flex items-center gap-1.5 flex-1 justify-end">
-                    <button type="button" class="overlay-ma-btn active flex-1 py-1 px-1.5 rounded-lg text-[11px] font-extrabold border transition flex items-center justify-center gap-1 bg-slate-900 text-white border-slate-900 shadow-xs" data-oma="5">
-                        <span class="w-2.5 h-0.5 rounded-full bg-amber-500 inline-block"></span>5MA
-                    </button>
-                    <button type="button" class="overlay-ma-btn flex-1 py-1 px-1.5 rounded-lg text-[11px] font-bold border transition flex items-center justify-center gap-1 bg-white text-slate-500 border-slate-200" data-oma="10">
-                        <span class="w-2.5 h-0.5 rounded-full bg-sky-500 inline-block"></span>10MA
-                    </button>
-                    <button type="button" class="overlay-ma-btn active flex-1 py-1 px-1.5 rounded-lg text-[11px] font-extrabold border transition flex items-center justify-center gap-1 bg-slate-900 text-white border-slate-900 shadow-xs" data-oma="20">
-                        <span class="w-2.5 h-0.5 rounded-full bg-purple-600 inline-block"></span>20MA
-                    </button>
-                    <button type="button" class="overlay-ma-btn flex-1 py-1 px-1.5 rounded-lg text-[11px] font-bold border transition flex items-center justify-center gap-1 bg-white text-slate-500 border-slate-200" data-oma="60">
-                        <span class="w-2.5 h-0.5 rounded-full bg-teal-600 inline-block"></span>60MA季線
-                    </button>
-                </div>
-            </div>
-
-            <!-- 時間區間快捷切換 + 自訂日期區間開關 -->
-            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-                <button type="button" class="range-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition" data-days="22">1個月</button>
-                <button type="button" class="range-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition" data-days="44">2個月</button>
-                <button type="button" class="range-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition" data-days="66">3個月</button>
-                <button type="button" class="range-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition" data-days="130">半年</button>
-                <button type="button" class="range-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition" data-days="250">1年</button>
-                <button type="button" id="toggleCustomDateBtn" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-amber-700 hover:bg-amber-100/70 transition shrink-0">手動區間</button>
-            </div>
-
-            <!-- 手動開始與結束日期選擇器 -->
-            <div id="customDatePanel" class="hidden bg-slate-50 p-3 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2 text-xs">
-                <div class="flex items-center gap-1.5 flex-1 min-w-[130px]">
-                    <label for="startDateInput" class="text-slate-500 font-medium shrink-0">起：</label>
-                    <input type="date" id="startDateInput" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-800 font-medium">
-                </div>
-                <div class="flex items-center gap-1.5 flex-1 min-w-[130px]">
-                    <label for="endDateInput" class="text-slate-500 font-medium shrink-0">迄：</label>
-                    <input type="date" id="endDateInput" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-slate-800 font-medium">
-                </div>
-                <button type="button" id="applyCustomDateBtn" class="bg-slate-900 text-white font-bold px-3.5 py-1.5 rounded-lg hover:bg-slate-800 transition shrink-0">
-                    套用區間
-                </button>
-            </div>
-        </section>
-
-        <!-- 互動式 K 線轉折波 + 成交量(含5/10日均量) + KD(9,3,3) 三合一連動畫布 -->
-        <section class="px-4 py-1">
-            <div id="chartContainer" class="relative w-full h-[520px] sm:h-[580px] bg-white rounded-2xl border border-slate-200 shadow-inner overflow-hidden select-none">
-                <canvas id="klineCanvas" class="w-full h-full block cursor-crosshair"></canvas>
-
-                <!-- 首次開啟待機提示層 -->
-                <div id="idleOverlay" class="absolute inset-0 bg-slate-50/95 flex flex-col items-center justify-center gap-2.5 z-20 px-6 text-center">
-                    <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center font-black text-xl shadow-md">
-                        朱
-                    </div>
-                    <p class="text-sm font-extrabold text-slate-800">請輸入台股股名／代號或點選上方快捷</p>
-                    <p class="text-xs text-slate-500 leading-relaxed">
-                        支援加權指數、上市櫃全市場中文股名與代號即時查詢<br>同步繪製 K 線轉折波、成交量(5/10日均量)與 KD(9) 指標
-                    </p>
-                </div>
-
-                <!-- 載入中遮罩 -->
-                <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/85 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 z-20">
-                    <div class="w-7 h-7 border-3 border-slate-300 border-t-amber-500 rounded-full animate-spin"></div>
-                    <span id="loadingText" class="text-xs font-bold text-slate-600">正在同步台股歷史K線與當天盤中報價...</span>
-                </div>
-
-                <!-- 左上角浮動顯示天數徽章（移至均線列下方，避免遮擋 K 線圖內頂部均線數值） -->
-                <div id="visibleDaysBadge" class="hidden absolute top-7 left-3 pointer-events-none bg-slate-900/75 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md backdrop-blur-xs">
-                    顯示 22 日
-                </div>
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 px-1">
-                <span>提示：單指滑動同步查價｜雙指縮放同步放大縮小</span>
-                <button type="button" id="resetZoomBtn" class="text-amber-600 font-bold hover:underline">重設比例</button>
-            </div>
-        </section>
-
-        <!-- 朱家泓轉折波結構判讀與轉折點明細卡片 -->
-        <section class="px-4 pt-3 pb-2 space-y-3">
-            <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-bold text-amber-400 tracking-wide">朱家泓轉折波趨勢判讀</span>
-                    <span id="trendBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">等待查詢</span>
-                </div>
-                <p id="trendSummary" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    輸入台股股名／代號或點選「加權指數」快捷按鈕後，系統將自動計算均線穿越轉折高低點與頭底結構。
-                </p>
-            </div>
-
-            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/90">
-                <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-xs font-extrabold text-slate-800">客觀均線轉折高低點紀錄</h3>
-                    <span id="pivotRuleHint" class="text-[11px] text-slate-500">基準：5MA 穿越確認</span>
-                </div>
-                <div id="pivotList" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
-                    <span class="text-slate-400 text-[11px]">尚未載入轉折點</span>
-                </div>
-            </div>
-        </section>
-
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold tracking-wide leading-tight truncate">轉折波實戰看盤</h1>
+          <p class="text-[11px] text-slate-300 leading-tight truncate">活用技術分析寶典｜客觀均線轉折法則</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="dataSourceBadge" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>待機中
+        </span>
+        <button id="refreshBtn" onclick="refreshCurrentStock()" title="重新整理最新報價" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-300 flex items-center justify-center border border-slate-600 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <!-- 手動複製／檢視備援彈窗 -->
-    <div id="manualCopyModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-                <span class="text-xs font-bold text-amber-400">📄 Gemini 專屬技術分析數據（Markdown 內容）</span>
-                <button type="button" onclick="document.getElementById('manualCopyModal').classList.add('hidden')" class="text-slate-300 hover:text-white text-sm font-bold px-1">✕</button>
-            </div>
-            <div class="p-3.5 space-y-2.5">
-                <p class="text-xs text-slate-600">下方已為您自動全選完整 Markdown 數據，點擊「<strong>全選複製</strong>」即可直接貼給 Gemini：</p>
-                <textarea id="manualCopyTextarea" readonly rows="10" class="w-full text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:border-emerald-500"></textarea>
-                <div class="flex justify-end gap-2">
-                    <button type="button" onclick="selectAllManualTextarea()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">全選複製</button>
-                    <button type="button" onclick="document.getElementById('manualCopyModal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold">關閉</button>
-                </div>
-            </div>
-        </div>
+    <!-- 搜尋列 -->
+    <div class="relative flex items-center gap-2">
+      <div class="relative flex-1">
+        <input id="stockInput" type="text" autocomplete="off" placeholder="請輸入台股股名/代號或點選快捷開始看盤"
+          class="w-full bg-slate-800/90 text-white placeholder-slate-400 text-sm font-medium pl-3.5 pr-8 py-2.5 rounded-2xl border border-slate-600 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition" />
+        <button id="clearInputBtn" onclick="clearSearchInput()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <!-- 即時聯想下拉清單 -->
+        <div id="suggestDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-50 max-h-56 overflow-y-auto"></div>
+      </div>
+      <button onclick="handleSearchSubmit()" class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-extrabold text-sm px-4 py-2.5 rounded-2xl shadow transition shrink-0">
+        查詢
+      </button>
     </div>
 
-    <script>
-        /**
-         * ============================================================================
-         * 1. 台股基本資料庫（全台股 2,000+ 檔上市櫃即時總表 + 熱門股快速字典 + 加權指數）
-         * ============================================================================
-         */
-        const TW_STOCK_MAP = {
-            '^TWII': { name: '台股加權指數', market: 'TWSE 大盤指數', isIndex: true },
-            'TAIEX': { name: '台股加權指數', market: 'TWSE 大盤指數', isIndex: true },
-            '0000': { name: '台股加權指數', market: 'TWSE 大盤指數', isIndex: true },
-            '2330': { name: '台積電', market: 'TWSE 上市' },
-            '3037': { name: '欣興', market: 'TWSE 上市' },
-            '8046': { name: '南電', market: 'TWSE 上市' },
-            '3189': { name: '景碩', market: 'TWSE 上市' },
-            '2313': { name: '華通', market: 'TWSE 上市' },
-            '3661': { name: '世芯-KY', market: 'TWSE 上市' },
-            '2454': { name: '聯發科', market: 'TWSE 上市' },
-            '6269': { name: '台郡', market: 'TWSE 上市' },
-            '2317': { name: '鴻海', market: 'TWSE 上市' },
-            '2308': { name: '台達電', market: 'TWSE 上市' },
-            '2382': { name: '廣達', market: 'TWSE 上市' },
-            '3231': { name: '緯創', market: 'TWSE 上市' },
-            '6669': { name: '緯穎', market: 'TWSE 上市' },
-            '2376': { name: '技嘉', market: 'TWSE 上市' },
-            '2357': { name: '華碩', market: 'TWSE 上市' },
-            '3008': { name: '大立光', market: 'TWSE 上市' },
-            '3034': { name: '聯詠', market: 'TWSE 上市' },
-            '2379': { name: '瑞昱', market: 'TWSE 上市' },
-            '3711': { name: '日月光投控', market: 'TWSE 上市' },
-            '2303': { name: '聯電', market: 'TWSE 上市' },
-            '2603': { name: '長榮', market: 'TWSE 上市' },
-            '2609': { name: '陽明', market: 'TWSE 上市' },
-            '2615': { name: '萬海', market: 'TWSE 上市' },
-            '2881': { name: '富邦金', market: 'TWSE 上市' },
-            '2882': { name: '國泰金', market: 'TWSE 上市' },
-            '2891': { name: '中信金', market: 'TWSE 上市' },
-            '0050': { name: '元大台灣50', market: 'TWSE ETF' },
-            '0056': { name: '元大高股息', market: 'TWSE ETF' },
-            '00878': { name: '國泰永續高息', market: 'TWSE ETF' },
-            '00919': { name: '群益台灣精選高息', market: 'TWSE ETF' },
-            '8069': { name: '元太', market: 'TPEx 上櫃' },
-            '6488': { name: '環球晶', market: 'TPEx 上櫃' },
-            '5347': { name: '世界', market: 'TPEx 上櫃' },
-            '3293': { name: '鈊象', market: 'TPEx 上櫃' },
-            '3529': { name: '力旺', market: 'TPEx 上櫃' },
-            '5274': { name: '信驊', market: 'TPEx 上櫃' },
-            '6510': { name: '精測', market: 'TPEx 上櫃' },
-            '3105': { name: '穩懋', market: 'TPEx 上櫃' },
-            '8299': { name: '群聯', market: 'TPEx 上櫃' },
-            '6223': { name: '旺矽', market: 'TPEx 上櫃' }
+    <!-- 動態快捷列：固定第 1 個為加權指數，後方最多顯示 10 檔最近輸入股票 -->
+    <div class="flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar pb-0.5" id="quickShortcutRow">
+      <span class="text-[11px] text-slate-400 shrink-0 mr-0.5">快捷：</span>
+      <div id="quickShortcutButtons" class="flex items-center gap-1.5"></div>
+    </div>
+  </header>
+
+  <!-- 狀態通知列 -->
+  <div id="toastBanner" class="hidden mx-3 mt-2.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center justify-between gap-2 shadow-sm">
+    <span id="toastText" class="leading-snug"></span>
+    <button onclick="hideToast()" class="text-amber-700 hover:text-amber-950 shrink-0">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- 主內容 -->
+  <main class="px-3 pt-3 space-y-2.5">
+
+    <!-- 頂部報價與查價資訊卡（同步加入霧化讀取遮罩） -->
+    <section id="quoteCardSection" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 relative overflow-hidden">
+      <!-- 載入中霧化與轉圈動畫遮罩 -->
+      <div id="quoteLoadingOverlay" class="hidden absolute inset-0 bg-white/65 backdrop-blur-sm z-20 flex items-center justify-center">
+        <div class="w-8 h-8 rounded-full border-4 border-slate-200 border-t-amber-500 animate-spin"></div>
+      </div>
+
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="stockTitle" class="text-xl font-black text-slate-900 tracking-tight truncate">尚未選擇標的</h2>
+            <span id="marketBadge" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">請輸入查詢</span>
+          </div>
+          <p id="dateRangeText" class="text-[11px] text-slate-500 mt-1">請輸入台股股名/代號或點選上方快捷開始看盤</p>
+        </div>
+        <div class="text-right shrink-0">
+          <div id="latestClose" class="text-2xl font-black text-slate-400 leading-none">--</div>
+          <div id="latestChange" class="text-xs font-bold text-slate-400 mt-1">--</div>
+        </div>
+      </div>
+
+      <!-- 單日查價列（開高低收） -->
+      <div class="grid grid-cols-5 gap-1 mt-3 pt-3 border-t border-slate-100 text-center">
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold">查價日</div>
+          <div id="inspectDate" class="text-xs font-bold text-slate-800 mt-0.5">--</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold">開盤</div>
+          <div id="inspectOpen" class="text-xs font-bold text-slate-800 mt-0.5">--</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold">最高</div>
+          <div id="inspectHigh" class="text-xs font-bold text-red-600 mt-0.5">--</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold">最低</div>
+          <div id="inspectLow" class="text-xs font-bold text-emerald-600 mt-0.5">--</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 font-semibold">收盤/現價</div>
+          <div id="inspectClose" class="text-xs font-bold text-slate-800 mt-0.5">--</div>
+        </div>
+      </div>
+
+      <!-- 成交量 + KD(9) + 一鍵分享 Gemini Markdown 圖示按鈕 -->
+      <div class="flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-slate-100">
+        <div class="flex items-center gap-3 text-[11px] flex-wrap">
+          <span class="text-slate-500 font-semibold">成交量：<strong id="inspectVolume" class="text-slate-900 font-extrabold">--</strong></span>
+          <span class="text-slate-500 font-semibold">KD(9)：<strong id="inspectKD" class="text-indigo-700 font-extrabold">--</strong></span>
+        </div>
+        <button id="exportGeminiBtn" onclick="exportGeminiMarkdownFile()" title="一鍵分享/複製近1個月 Markdown 數據給 Gemini" aria-label="分享數據"
+          class="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white flex items-center justify-center shadow-sm transition shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 轉折波基準切換（短線5MA / 中線10MA / 長線20MA） -->
+    <section class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-2xl shadow-sm border border-slate-200/80">
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-0.5 flex-1">
+        <button onclick="setBaseMA(5)" id="baseBtn5" class="flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight">5MA 短線</button>
+        <button onclick="setBaseMA(10)" id="baseBtn10" class="flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition leading-tight">10MA 中線</button>
+        <button onclick="setBaseMA(20)" id="baseBtn20" class="flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition leading-tight">20MA 長線</button>
+      </div>
+      <div class="flex items-center gap-2 text-[10px] font-bold text-slate-600 shrink-0 pr-1">
+        <span class="flex items-center gap-1"><i class="w-2 h-2 bg-red-600 inline-block rounded-[1px]"></i>紅K漲</span>
+        <span class="flex items-center gap-1"><i class="w-2 h-2 bg-emerald-600 inline-block rounded-[1px]"></i>綠K跌</span>
+        <span class="flex items-center gap-1"><i class="w-2.5 h-0.5 bg-[#1e3a8a] inline-block"></i>轉折波</span>
+      </div>
+    </section>
+
+    <!-- 疊加均線開關 -->
+    <section class="flex items-center gap-1.5 bg-white px-3 py-2 rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto no-scrollbar">
+      <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-0.5">疊加均線：</span>
+      <button id="toggleMA5" onclick="toggleMA(5)" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-900 bg-slate-900 text-amber-300 shrink-0 transition">— 5MA</button>
+      <button id="toggleMA10" onclick="toggleMA(10)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-200 bg-white text-sky-600 shrink-0 transition">— 10MA</button>
+      <button id="toggleMA20" onclick="toggleMA(20)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-200 bg-white text-purple-600 shrink-0 transition">— 20MA</button>
+      <button id="toggleMA60" onclick="toggleMA(60)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-200 bg-white text-teal-700 shrink-0 transition">— 60MA季線</button>
+    </section>
+
+    <!-- 時間區間選擇 -->
+    <section class="bg-white px-2 py-1.5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between gap-1 text-[11px] font-bold">
+      <button onclick="setRange(22)" id="rangeBtn22" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-slate-900 font-extrabold transition">1個月</button>
+      <button onclick="setRange(44)" id="rangeBtn44" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">2個月</button>
+      <button onclick="setRange(66)" id="rangeBtn66" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">3個月</button>
+      <button onclick="setRange(130)" id="rangeBtn130" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">半年</button>
+      <button onclick="setRange(250)" id="rangeBtn250" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">1年</button>
+      <button onclick="toggleManualRange()" class="px-2 py-1.5 rounded-xl text-amber-600 font-extrabold transition shrink-0">手動區間</button>
+    </section>
+
+    <!-- 手動區間輸入（預設隱藏） -->
+    <div id="manualRangeBox" class="hidden bg-white px-3 py-2.5 rounded-2xl shadow-sm border border-amber-200 flex items-center gap-2 text-xs">
+      <input id="manualStart" type="date" class="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs" />
+      <span class="text-slate-400">~</span>
+      <input id="manualEnd" type="date" class="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs" />
+      <button onclick="applyManualRange()" class="bg-amber-400 text-slate-950 font-bold px-2.5 py-1 rounded-lg">套用</button>
+    </div>
+
+    <!-- 三合一連動圖表（K線轉折波 + 成交量與5/10均量 + KD(9,3,3)）＋ 霧化讀取遮罩 -->
+    <section class="bg-white rounded-3xl p-2 shadow-sm border border-slate-200/80 relative overflow-hidden">
+      <!-- 載入中霧化與轉圈動畫遮罩 -->
+      <div id="chartLoadingOverlay" class="hidden absolute inset-0 bg-white/65 backdrop-blur-sm z-20 flex flex-col items-center justify-center gap-2.5">
+        <div class="w-9 h-9 rounded-full border-4 border-slate-200 border-t-amber-500 animate-spin"></div>
+        <span class="text-xs font-bold text-slate-700 tracking-wide">正在載入最新行情與轉折波...</span>
+      </div>
+      <div class="w-full relative" style="height: 490px;">
+        <canvas id="stockChart" class="w-full h-full block"></canvas>
+      </div>
+      <p class="text-[10px] text-slate-400 text-center mt-1 pb-0.5">
+        💡 手指上下滑動可順暢捲動；<strong>長按 0.3 秒</strong>啟動十字線查價；雙指縮放／滾輪調整顯示區間
+      </p>
+    </section>
+
+    <!-- 朱家泓轉折波趨勢判讀（深藍底卡片） -->
+    <section class="bg-[#0b132b] text-white rounded-3xl p-4 shadow-md border border-slate-800">
+      <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+        <h3 class="text-sm font-extrabold text-amber-300 tracking-wide">朱家泓轉折波趨勢判讀</h3>
+        <span id="trendBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-600">待機中</span>
+      </div>
+      <p id="trendNarrative" class="text-xs text-slate-200 leading-relaxed">
+        請先輸入股名／代號或點選上方快捷鍵，系統將自動依基準均線轉折法則（含最新進行中虛線轉折）為您判讀多空趨勢架構。
+      </p>
+    </section>
+
+    <!-- 客觀均線轉折高低點紀錄 -->
+    <section class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-extrabold text-slate-900">客觀均線轉折高低點紀錄</h3>
+        <span class="text-[11px] font-semibold text-slate-500">基準：<span id="pivotBaseLabel">5MA</span> 穿越確認</span>
+      </div>
+      <div id="pivotList" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs text-slate-400">
+        尚未選擇標的
+      </div>
+    </section>
+  </main>
+
+  <!-- 手動全選複製備援視窗 -->
+  <div id="manualCopyModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-extrabold text-slate-900">Markdown 數據（已自動全選）</h3>
+        <button onclick="closeManualCopyModal()" class="text-slate-400 hover:text-slate-700 p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <textarea id="manualCopyTextarea" readonly class="w-full h-56 text-[11px] font-mono bg-slate-50 border border-slate-300 rounded-xl p-2.5 focus:outline-none"></textarea>
+      <p class="text-[11px] text-slate-500 mt-2">請點選文字框並按手機系統「複製」，即可貼給 Gemini 進行技術分析。</p>
+      <button onclick="closeManualCopyModal()" class="w-full mt-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">關閉</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 動態快捷列（固定加權指數為第 1 個，後方最多顯示 10 檔最近輸入股票）
+    // =========================================================================
+    const SHORTCUT_STORAGE_KEY = 'zhu_recent_shortcuts_v1';
+    const MAX_RECENT_STOCKS = 10;
+    const TAIEX_SHORTCUT = { code: '^TWII', name: '加權指數', market: 'TWSE' };
+    const DEFAULT_RECENT_SHORTCUTS = [
+      { code: '2330', name: '台積電', market: 'TWSE' },
+      { code: '3037', name: '欣興', market: 'TWSE' },
+      { code: '3661', name: '世芯-KY', market: 'TWSE' },
+      { code: '2454', name: '聯發科', market: 'TWSE' },
+      { code: '6223', name: '旺矽', market: 'TPEx' }
+    ];
+
+    function loadRecentShortcuts() {
+      try {
+        const raw = localStorage.getItem(SHORTCUT_STORAGE_KEY);
+        if (!raw) return [...DEFAULT_RECENT_SHORTCUTS];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [...DEFAULT_RECENT_SHORTCUTS];
+        return parsed.filter(item => item && item.code && item.code !== '^TWII').slice(0, MAX_RECENT_STOCKS);
+      } catch (e) {
+        return [...DEFAULT_RECENT_SHORTCUTS];
+      }
+    }
+
+    function saveRecentShortcuts(list) {
+      try {
+        localStorage.setItem(SHORTCUT_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_RECENT_STOCKS)));
+      } catch (e) {}
+    }
+
+    let recentShortcuts = loadRecentShortcuts();
+
+    function addStockToShortcuts(code, name, market) {
+      if (!code || code === '^TWII' || code === 'TAIEX') return;
+      const cleanName = (name || code).replace(/\s*\(\d+\)\s*$/, '').trim();
+      recentShortcuts = recentShortcuts.filter(item => item.code !== code);
+      recentShortcuts.unshift({ code, name: cleanName, market: market || 'TWSE' });
+      if (recentShortcuts.length > MAX_RECENT_STOCKS) {
+        recentShortcuts = recentShortcuts.slice(0, MAX_RECENT_STOCKS);
+      }
+      saveRecentShortcuts(recentShortcuts);
+      renderQuickShortcuts();
+    }
+
+    function renderQuickShortcuts() {
+      const container = document.getElementById('quickShortcutButtons');
+      if (!container) return;
+      const allButtons = [TAIEX_SHORTCUT, ...recentShortcuts];
+      container.innerHTML = allButtons.map(item => {
+        const isActive = appState.currentCode === item.code;
+        const isTaiex = item.code === '^TWII';
+        const label = isTaiex ? '加權指數' : `${item.code} ${item.name}`;
+        let cls = 'px-3 py-1 rounded-full text-[11px] font-bold shrink-0 border transition whitespace-nowrap ';
+        if (isActive) {
+          cls += 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm';
+        } else if (isTaiex) {
+          cls += 'bg-amber-500/20 text-amber-300 border-amber-400/50 hover:bg-amber-500/30';
+        } else {
+          cls += 'bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700';
+        }
+        return `<button onclick="selectShortcut('${item.code}', '${label.replace(/'/g, "\\'")}')" class="${cls}">${label}</button>`;
+      }).join('');
+    }
+
+    // 內建常用台股中文對照表（啟動時會同步從 FinMind 下載全台股 2,000+ 檔名錄擴充）
+    const BUILTIN_STOCK_MAP = {
+      '2330': { name: '台積電', market: 'TWSE' },
+      '3037': { name: '欣興', market: 'TWSE' },
+      '3661': { name: '世芯-KY', market: 'TWSE' },
+      '2454': { name: '聯發科', market: 'TWSE' },
+      '6223': { name: '旺矽', market: 'TPEx' },
+      '2317': { name: '鴻海', market: 'TWSE' },
+      '2308': { name: '台達電', market: 'TWSE' },
+      '2382': { name: '廣達', market: 'TWSE' },
+      '3017': { name: '奇鋐', market: 'TWSE' },
+      '3324': { name: '雙鴻', market: 'TPEx' },
+      '8299': { name: '群聯', market: 'TPEx' },
+      '3081': { name: '聯亞', market: 'TPEx' },
+      '2408': { name: '南亞科', market: 'TWSE' },
+      '2337': { name: '旺宏', market: 'TWSE' },
+      '2344': { name: '華邦電', market: 'TWSE' },
+      '3481': { name: '群創', market: 'TWSE' },
+      '1303': { name: '南亞', market: 'TWSE' },
+      '1301': { name: '台塑', market: 'TWSE' },
+      '1519': { name: '華城', market: 'TWSE' },
+      '2881': { name: '富邦金', market: 'TWSE' },
+      '2882': { name: '國泰金', market: 'TWSE' },
+      '2603': { name: '長榮', market: 'TWSE' },
+      '6213': { name: '聯茂', market: 'TWSE' },
+      '6274': { name: '台燿', market: 'TPEx' },
+      '2368': { name: '金像電', market: 'TWSE' },
+      '3035': { name: '智原', market: 'TWSE' },
+      '6770': { name: '力積電', market: 'TWSE' },
+      '2327': { name: '國巨', market: 'TWSE' },
+      '8046': { name: '南電', market: 'TWSE' },
+      '2383': { name: '台光電', market: 'TWSE' }
+    };
+    let allStocksList = Object.entries(BUILTIN_STOCK_MAP).map(([code, v]) => ({ code, name: v.name, market: v.market }));
+
+    async function fetchAllTaiwanStockList() {
+      try {
+        const res = await fetch('https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo');
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json.status === 200 && Array.isArray(json.data) && json.data.length > 0) {
+          const map = new Map();
+          allStocksList.forEach(s => map.set(s.code, s));
+          json.data.forEach(row => {
+            if (!row.stock_id || !row.stock_name) return;
+            const market = row.type === 'tpex' ? 'TPEx' : 'TWSE';
+            map.set(row.stock_id, { code: row.stock_id, name: row.stock_name, market });
+          });
+          allStocksList = Array.from(map.values());
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. 全域狀態（預設待機空白、短線 5MA 基準、預設僅顯示 5MA）
+    // =========================================================================
+    const appState = {
+      currentCode: null,
+      displayName: '',
+      market: 'TWSE',
+      fullData: [],
+      baseMA: 5,
+      showMA: { 5: true, 10: false, 20: false, 60: false },
+      viewStart: 0,
+      viewEnd: 0,
+      rangeDays: 22,
+      pivots: [],
+      inspectIndex: -1,
+      isScrubbing: false,
+      longPressTimer: null
+    };
+
+    // =========================================================================
+    // 3. 工具函式
+    // =========================================================================
+    function formatPrice(val) {
+      if (val == null || isNaN(val)) return '--';
+      if (Math.abs(val) >= 1000) return Number(val).toLocaleString('en-US', { minimumFractionDigits: val % 1 === 0 ? 0 : 1, maximumFractionDigits: 1 });
+      if (Math.abs(val) >= 100) return Number(val).toFixed(val % 1 === 0 ? 0 : 1);
+      return Number(val).toFixed(2).replace(/\.00$/, '');
+    }
+
+    function formatVolLots(volShares) {
+      if (!volShares || volShares <= 0) return '0';
+      const lots = Math.round(volShares / 1000);
+      if (lots >= 10000) return (lots / 10000).toFixed(1) + '萬';
+      return lots.toLocaleString('en-US');
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastText');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toastBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function setChartLoading(isLoading) {
+      const chartOverlay = document.getElementById('chartLoadingOverlay');
+      const quoteOverlay = document.getElementById('quoteLoadingOverlay');
+      if (chartOverlay) chartOverlay.classList.toggle('hidden', !isLoading);
+      if (quoteOverlay) quoteOverlay.classList.toggle('hidden', !isLoading);
+    }
+
+    function setSourceBadge(text, colorType) {
+      const el = document.getElementById('dataSourceBadge');
+      if (!el) return;
+      const dotColor = colorType === 'live' ? 'bg-amber-400' : (colorType === 'ok' ? 'bg-emerald-400' : 'bg-slate-400');
+      const cls = colorType === 'live'
+        ? 'bg-amber-950/90 text-amber-300 border-amber-500/50'
+        : (colorType === 'ok' ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-300 border-slate-600');
+      el.className = `inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border whitespace-nowrap ${cls}`;
+      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>${text}`;
+    }
+
+    // =========================================================================
+    // 4. 指標與朱家泓客觀轉折波演算法
+    // =========================================================================
+    function computeIndicators(bars) {
+      const n = bars.length;
+      const calcSMA = (period, key) => {
+        for (let i = 0; i < n; i++) {
+          if (i < period - 1) {
+            bars[i][key] = null;
+          } else {
+            let sum = 0;
+            for (let j = i - period + 1; j <= i; j++) sum += bars[j].close;
+            bars[i][key] = sum / period;
+          }
+        }
+      };
+      calcSMA(5, 'ma5');
+      calcSMA(10, 'ma10');
+      calcSMA(20, 'ma20');
+      calcSMA(60, 'ma60');
+
+      // 成交量均量（5均、10均，單位：股）
+      for (let i = 0; i < n; i++) {
+        if (i < 4) bars[i].vma5 = null;
+        else {
+          let s = 0;
+          for (let j = i - 4; j <= i; j++) s += (bars[j].volume || 0);
+          bars[i].vma5 = s / 5;
+        }
+        if (i < 9) bars[i].vma10 = null;
+        else {
+          let s = 0;
+          for (let j = i - 9; j <= i; j++) s += (bars[j].volume || 0);
+          bars[i].vma10 = s / 10;
+        }
+      }
+
+      // 標準 KD(9,3,3)
+      let prevK = 50, prevD = 50;
+      for (let i = 0; i < n; i++) {
+        const start = Math.max(0, i - 8);
+        let low9 = Infinity, high9 = -Infinity;
+        for (let j = start; j <= i; j++) {
+          if (bars[j].low < low9) low9 = bars[j].low;
+          if (bars[j].high > high9) high9 = bars[j].high;
+        }
+        const rsv = (high9 > low9) ? ((bars[i].close - low9) / (high9 - low9)) * 100 : 50;
+        const k = (2 / 3) * prevK + (1 / 3) * rsv;
+        const d = (2 / 3) * prevD + (1 / 3) * k;
+        bars[i].k = k;
+        bars[i].d = d;
+        prevK = k;
+        prevD = d;
+      }
+    }
+
+    // 客觀轉折波：突破基準均線取低點 L，跌破基準均線取高點 H，最後一段尚未反向穿越標記 isProvisional: true
+    function computeZhuPivots(bars, basePeriod) {
+      const maKey = 'ma' + basePeriod;
+      const pivots = [];
+      let state = 0; // 1 = 正價區（在均線上），-1 = 負價區（在均線下）
+      let segHighIdx = -1, segHigh = -Infinity;
+      let segLowIdx = -1, segLow = Infinity;
+      let hCount = 0, lCount = 0;
+
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const ma = b[maKey];
+        if (ma == null) continue;
+        const curState = b.close >= ma ? 1 : -1;
+
+        if (state === 0) {
+          state = curState;
+          segHigh = b.high; segHighIdx = i;
+          segLow = b.low; segLowIdx = i;
+          continue;
+        }
+
+        if (curState === state) {
+          if (state === 1 && b.high >= segHigh) { segHigh = b.high; segHighIdx = i; }
+          if (state === -1 && b.low <= segLow) { segLow = b.low; segLowIdx = i; }
+        } else {
+          if (state === 1) {
+            if (b.high > segHigh) { segHigh = b.high; segHighIdx = i; }
+            hCount++;
+            pivots.push({ type: 'H', idx: segHighIdx, price: segHigh, label: `H${hCount}`, date: bars[segHighIdx].date, isProvisional: false });
+            segLow = b.low; segLowIdx = i;
+          } else {
+            if (b.low < segLow) { segLow = b.low; segLowIdx = i; }
+            lCount++;
+            pivots.push({ type: 'L', idx: segLowIdx, price: segLow, label: `L${lCount}`, date: bars[segLowIdx].date, isProvisional: false });
+            segHigh = b.high; segHighIdx = i;
+          }
+          state = curState;
+        }
+      }
+
+      // 加入最後一段進行中的暫時轉折點（尚未反向穿越基準均線確認）
+      if (state === 1 && segHighIdx >= 0) {
+        hCount++;
+        pivots.push({ type: 'H', idx: segHighIdx, price: segHigh, label: `H${hCount}`, date: bars[segHighIdx].date, isProvisional: true });
+      } else if (state === -1 && segLowIdx >= 0) {
+        lCount++;
+        pivots.push({ type: 'L', idx: segLowIdx, price: segLow, label: `L${lCount}`, date: bars[segLowIdx].date, isProvisional: true });
+      }
+      return pivots;
+    }
+
+    // =========================================================================
+    // 5. 資料抓取（FinMind 歷史日K + 多通道盤中即時現值）
+    // =========================================================================
+    async function fetchWithCorsRace(targetUrl) {
+      const encoded = encodeURIComponent(targetUrl);
+      const proxies = [
+        targetUrl,
+        `https://api.allorigins.win/raw?url=${encoded}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encoded}`,
+        `https://corsproxy.org/?${encoded}`
+      ];
+      for (const url of proxies) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 5000);
+          const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+          clearTimeout(t);
+          if (res.ok) return await res.json();
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function fetchFinMindDaily(code) {
+      const dataset = 'TaiwanStockPrice';
+      const dataId = (code === '^TWII' || code === 'TAIEX') ? 'TAIEX' : code;
+      const end = new Date();
+      const start = new Date();
+      start.setDate(end.getDate() - 480);
+      const startStr = start.toISOString().slice(0, 10);
+      const url = `https://api.finmindtrade.com/api/v4/data?dataset=${dataset}&data_id=${dataId}&start_date=${startStr}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('FinMind HTTP error');
+      const json = await res.json();
+      if (!json.data || json.data.length === 0) return [];
+      return json.data.map(r => ({
+        date: r.date,
+        open: Number(r.open),
+        high: Number(r.max),
+        low: Number(r.min),
+        close: Number(r.close),
+        volume: Number(r.Trading_Volume || 0)
+      })).filter(b => b.close > 0 && b.high > 0);
+    }
+
+    async function fetchYahooLiveBar(code, market) {
+      const symbol = (code === '^TWII' || code === 'TAIEX')
+        ? '^TWII'
+        : `${code}.${market === 'TPEx' ? 'TWO' : 'TW'}`;
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d&_=${Date.now()}`;
+      const json = await fetchWithCorsRace(url);
+      if (!json || !json.chart || !json.chart.result || !json.chart.result[0]) return null;
+      const result = json.chart.result[0];
+      const meta = result.meta || {};
+      const quote = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
+      const timestamps = result.timestamp || [];
+      if (timestamps.length === 0) return null;
+      const lastIdx = timestamps.length - 1;
+      const d = new Date(timestamps[lastIdx] * 1000);
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const close = Number(meta.regularMarketPrice || quote.close?.[lastIdx] || 0);
+      if (!close) return null;
+      return {
+        date: dateStr,
+        open: Number(quote.open?.[lastIdx] || close),
+        high: Number(quote.high?.[lastIdx] || close),
+        low: Number(quote.low?.[lastIdx] || close),
+        close,
+        volume: Number(quote.volume?.[lastIdx] || meta.regularMarketVolume || 0)
+      };
+    }
+
+    async function loadStock(rawQuery, isAutoShortcut = false) {
+      const q = (rawQuery || '').trim();
+      if (!q) return;
+
+      let code = q;
+      let name = '';
+      let market = 'TWSE';
+
+      if (q === '^TWII' || q.includes('加權指數') || q.toUpperCase() === 'TAIEX') {
+        code = '^TWII';
+        name = '台股加權指數 (TAIEX)';
+        market = 'TWSE';
+      } else {
+        const numMatch = q.match(/^(\d{4,6})/);
+        if (numMatch) {
+          code = numMatch[1];
+          const found = allStocksList.find(s => s.code === code);
+          name = found ? found.name : code;
+          market = found ? found.market : 'TWSE';
+        } else {
+          const found = allStocksList.find(s => s.name === q) || allStocksList.find(s => s.name.includes(q));
+          if (found) {
+            code = found.code;
+            name = found.name;
+            market = found.market;
+          } else {
+            showToast(`找不到「${q}」，請確認台股代號或中文名稱`);
+            return;
+          }
+        }
+      }
+
+      document.getElementById('stockInput').value = code === '^TWII' ? '加權指數' : `${code} ${name}`;
+      document.getElementById('clearInputBtn').classList.remove('hidden');
+      setSourceBadge('載入中...', 'idle');
+      setChartLoading(true);
+      hideToast();
+
+      try {
+        const bars = await fetchFinMindDaily(code);
+        if (!bars || bars.length === 0) {
+          showToast(`無法取得「${name || code}」歷史日 K 資料`);
+          setSourceBadge('無資料', 'idle');
+          return;
+        }
+
+        // 嘗試合併當天盤中即時報價
+        let hasLive = false;
+        const liveBar = await fetchYahooLiveBar(code, market);
+        if (liveBar && liveBar.close > 0) {
+          const lastBar = bars[bars.length - 1];
+          if (liveBar.date === lastBar.date) {
+            bars[bars.length - 1] = liveBar;
+            hasLive = true;
+          } else if (liveBar.date > lastBar.date) {
+            bars.push(liveBar);
+            hasLive = true;
+          }
+        }
+
+        appState.currentCode = code;
+        appState.displayName = code === '^TWII' ? '台股加權指數 (TAIEX)' : `${name} (${code})`;
+        appState.market = market;
+        appState.fullData = bars;
+        appState.viewEnd = bars.length - 1;
+        appState.viewStart = Math.max(0, bars.length - appState.rangeDays);
+        appState.inspectIndex = bars.length - 1;
+
+        // 自動加入快捷列（加權指數以外最多保留 10 檔，且置於最前）
+        if (code !== '^TWII') {
+          addStockToShortcuts(code, name, market);
+        } else {
+          renderQuickShortcuts();
+        }
+
+        setSourceBadge(hasLive ? '盤中即時連線' : 'FinMind 真實日K', hasLive ? 'live' : 'ok');
+        recalculateAndRender();
+      } catch (err) {
+        showToast('讀取行情時發生網路錯誤，請稍後重試');
+        setSourceBadge('連線失敗', 'idle');
+      } finally {
+        setChartLoading(false);
+      }
+    }
+
+    function recalculateAndRender() {
+      if (!appState.fullData || appState.fullData.length === 0) return;
+      computeIndicators(appState.fullData);
+      appState.pivots = computeZhuPivots(appState.fullData, appState.baseMA);
+      updateTopQuoteCard(appState.inspectIndex >= 0 ? appState.inspectIndex : appState.fullData.length - 1);
+      renderPivotSummary();
+      drawChart();
+    }
+
+    function updateTopQuoteCard(idx) {
+      const bars = appState.fullData;
+      if (!bars || bars.length === 0) return;
+      const bar = bars[Math.max(0, Math.min(bars.length - 1, idx))];
+      const latest = bars[bars.length - 1];
+      const prevLatest = bars.length >= 2 ? bars[bars.length - 2] : latest;
+      const diff = latest.close - prevLatest.close;
+      const pct = prevLatest.close > 0 ? (diff / prevLatest.close) * 100 : 0;
+
+      document.getElementById('stockTitle').textContent = appState.displayName;
+      document.getElementById('marketBadge').textContent = appState.currentCode === '^TWII' ? 'TWSE 大盤指數' : `${appState.market} ${appState.market === 'TPEx' ? '上櫃' : '上市'}`;
+      const startDate = bars[appState.viewStart]?.date || bars[0].date;
+      const endDate = bars[appState.viewEnd]?.date || latest.date;
+      const count = appState.viewEnd - appState.viewStart + 1;
+      document.getElementById('dateRangeText').textContent = `區間：${startDate} ~ ${endDate} (${count}日)`;
+
+      const closeEl = document.getElementById('latestClose');
+      const changeEl = document.getElementById('latestChange');
+      closeEl.textContent = formatPrice(latest.close);
+      closeEl.className = `text-2xl font-black leading-none ${diff >= 0 ? 'text-red-600' : 'text-emerald-600'}`;
+      const arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '—');
+      changeEl.textContent = `${arrow} ${diff > 0 ? '+' : ''}${formatPrice(diff)} (${diff > 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+      changeEl.className = `text-xs font-bold mt-1 ${diff >= 0 ? 'text-red-600' : 'text-emerald-600'}`;
+
+      document.getElementById('inspectDate').textContent = bar.date.slice(5).replace('-', '/');
+      document.getElementById('inspectOpen').textContent = formatPrice(bar.open);
+      document.getElementById('inspectHigh').textContent = formatPrice(bar.high);
+      document.getElementById('inspectLow').textContent = formatPrice(bar.low);
+      const ic = document.getElementById('inspectClose');
+      ic.textContent = formatPrice(bar.close);
+      ic.className = `text-xs font-bold mt-0.5 ${bar.close >= bar.open ? 'text-red-600' : 'text-emerald-600'}`;
+
+      const volLots = bar.volume > 0 ? Math.round(bar.volume / 1000) : 0;
+      document.getElementById('inspectVolume').textContent = volLots > 0 ? `${volLots.toLocaleString('en-US')} 張` : '--';
+      document.getElementById('inspectKD').textContent = (bar.k != null && bar.d != null)
+        ? `K ${bar.k.toFixed(1)} / D ${bar.d.toFixed(1)}`
+        : '--';
+    }
+
+    function renderPivotSummary() {
+      document.getElementById('pivotBaseLabel').textContent = `${appState.baseMA}MA`;
+      const container = document.getElementById('pivotList');
+      const trendBadge = document.getElementById('trendBadge');
+      const narrativeEl = document.getElementById('trendNarrative');
+      const pivots = appState.pivots || [];
+
+      if (pivots.length === 0) {
+        container.innerHTML = '尚無足夠均線轉折資料。';
+        narrativeEl.textContent = '尚無足夠的轉折高低點可供趨勢判讀。';
+        return;
+      }
+
+      // 客觀均線轉折高低點紀錄（最新在左，由新到舊橫向排列卡片）
+      const recentDesc = pivots.slice(-8).reverse();
+      container.innerHTML = recentDesc.map(p => {
+        const isHigh = p.type === 'H';
+        const cardStyle = isHigh
+          ? (p.isProvisional ? 'bg-red-50/70 border border-dashed border-red-300' : 'bg-red-50 border border-red-200')
+          : (p.isProvisional ? 'bg-emerald-50/70 border border-dashed border-emerald-300' : 'bg-emerald-50 border border-emerald-200');
+        const titleColor = isHigh ? 'text-red-700' : 'text-emerald-700';
+        const dateColor = isHigh ? 'text-red-500/80' : 'text-emerald-600/80';
+        const shortDate = (p.date || '').slice(5).replace('-', '/');
+        return `
+          <div class="shrink-0 px-3 py-2 rounded-2xl ${cardStyle} min-w-[92px]">
+            <div class="text-xs font-extrabold ${titleColor} leading-tight whitespace-nowrap">${p.label}${p.isProvisional ? '(暫)' : ''} ${formatPrice(p.price)}</div>
+            <div class="text-[10px] font-semibold ${dateColor} mt-0.5">${shortDate}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 朱家泓轉折波趨勢判讀（含最新進行中虛線轉折）
+      const allH = pivots.filter(p => p.type === 'H');
+      const allL = pivots.filter(p => p.type === 'L');
+      const hasProv = pivots[pivots.length - 1]?.isProvisional;
+      const provNote = hasProv ? '（含最新進行中虛線轉折）' : '';
+
+      let trendText = '盤整震盪';
+      let trendCls = 'bg-amber-900/60 text-amber-300 border border-amber-500/50';
+      let narrative = `依 ${appState.baseMA}MA 轉折法則${provNote}：目前轉折高低點尚未形成明確同步向上或向下架構，建議先以區間盤整看待，靜待突破確認。`;
+
+      if (allH.length >= 2 && allL.length >= 2) {
+        const h1 = allH[allH.length - 2];
+        const h2 = allH[allH.length - 1];
+        const l1 = allL[allL.length - 2];
+        const l2 = allL[allL.length - 1];
+
+        if (h2.price > h1.price && l2.price > l1.price) {
+          trendText = '多頭趨勢（頭頭高・底底高）';
+          trendCls = 'bg-red-950/90 text-red-300 border border-red-500/50';
+          narrative = `依 ${appState.baseMA}MA 轉折法則${provNote}：近期波峰 ${h2.label} (${formatPrice(h2.price)}) 高於 ${h1.label} (${formatPrice(h1.price)})，且波谷 ${l2.label} (${formatPrice(l2.price)}) 守穩 ${l1.label} (${formatPrice(l1.price)}) 之上。符合「頭頭高、底底高」多頭架構，拉回不破前低可留意回後買上漲。`;
+        } else if (h2.price < h1.price && l2.price < l1.price) {
+          trendText = '空頭趨勢（頭頭低・底底低）';
+          trendCls = 'bg-emerald-950/90 text-emerald-300 border border-emerald-500/50';
+          narrative = `依 ${appState.baseMA}MA 轉折法則${provNote}：近期波峰 ${h2.label} (${formatPrice(h2.price)}) 低於 ${h1.label} (${formatPrice(h1.price)})，且波谷 ${l2.label} (${formatPrice(l2.price)}) 跌破 ${l1.label} (${formatPrice(l1.price)})。符合「頭頭低、底底低」空頭架構，反彈不過前高宜謹慎保守。`;
+        } else {
+          trendText = '盤整震盪（趨勢醞釀）';
+          trendCls = 'bg-amber-950/90 text-amber-300 border border-amber-500/50';
+          const hCmp = h2.price > h1.price ? '高於' : (h2.price < h1.price ? '低於' : '持平');
+          const lCmp = l2.price > l1.price ? '高於' : (l2.price < l1.price ? '低於' : '持平');
+          narrative = `依 ${appState.baseMA}MA 轉折法則${provNote}：近期波峰 ${h2.label} (${formatPrice(h2.price)}) ${hCmp} ${h1.label} (${formatPrice(h1.price)})，而波谷 ${l2.label} (${formatPrice(l2.price)}) ${lCmp} ${l1.label} (${formatPrice(l1.price)})。高低點方向尚未一致，屬盤整震盪結構，宜靜待突破前高或跌破前低確認方向。`;
+        }
+      }
+
+      trendBadge.textContent = trendText;
+      trendBadge.className = `px-2.5 py-1 rounded-full text-[11px] font-bold ${trendCls}`;
+      narrativeEl.textContent = narrative;
+    }
+
+    // =========================================================================
+    // 6. 三合一連動 Canvas 繪圖（K線轉折波 + 成交量與5/10均量 + KD(9,3,3)）
+    // =========================================================================
+    function drawChart() {
+      const canvas = document.getElementById('stockChart');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = rect.width || 350;
+      const height = rect.height || 490;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const bars = appState.fullData;
+      if (!bars || bars.length === 0) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('請輸入股名 / 代號或點選上方快捷鍵開始看盤', width / 2, height / 2);
+        return;
+      }
+
+      const startIdx = Math.max(0, appState.viewStart);
+      const endIdx = Math.min(bars.length - 1, appState.viewEnd);
+      const visible = bars.slice(startIdx, endIdx + 1);
+      const count = visible.length;
+      if (count <= 0) return;
+
+      const padL = 8, padR = 54;
+      const plotW = width - padL - padR;
+
+      // 三區塊垂直配置
+      const kTop = 26, kBottom = 278;
+      const vTop = 304, vBottom = 382;
+      const kdTop = 408, kdBottom = 468;
+      const kH = kBottom - kTop;
+      const vH = vBottom - vTop;
+      const kdH = kdBottom - kdTop;
+
+      const stepX = plotW / count;
+      const getX = (i) => padL + (i + 0.5) * stepX;
+
+      // 計算價格Y軸範圍（包含顯示中均線）
+      let minP = Infinity, maxP = -Infinity;
+      visible.forEach(b => {
+        if (b.low < minP) minP = b.low;
+        if (b.high > maxP) maxP = b.high;
+        [5, 10, 20, 60].forEach(p => {
+          if (appState.showMA[p] && b['ma' + p] != null) {
+            if (b['ma' + p] < minP) minP = b['ma' + p];
+            if (b['ma' + p] > maxP) maxP = b['ma' + p];
+          }
+        });
+      });
+      if (!isFinite(minP) || minP === maxP) { minP = 0; maxP = 100; }
+      const pPad = (maxP - minP) * 0.12;
+      minP -= pPad; maxP += pPad;
+      const getY = (p) => kTop + ((maxP - p) / (maxP - minP)) * kH;
+
+      // 繪製 K 線網格與右側價格刻度
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'left';
+      for (let g = 0; g <= 4; g++) {
+        const val = minP + ((maxP - minP) * g) / 4;
+        const y = getY(val);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+        ctx.fillText(formatPrice(val), width - padR + 4, y + 3);
+      }
+
+      // K線圖內上方：5M / 10M / 20M / 60M 自動縮放並排顯示（絕不截斷 60M）
+      const inspectIdx = (appState.inspectIndex >= startIdx && appState.inspectIndex <= endIdx) ? appState.inspectIndex : endIdx;
+      const inspBar = bars[inspectIdx];
+      const prevInspBar = inspectIdx > 0 ? bars[inspectIdx - 1] : inspBar;
+      const maItems = [
+        { p: 5, label: '5M', color: '#d97706' },
+        { p: 10, label: '10M', color: '#0284c7' },
+        { p: 20, label: '20M', color: '#7e22ce' },
+        { p: 60, label: '60M', color: '#0f766e' }
+      ].map(m => {
+        const val = inspBar['ma' + m.p];
+        const prev = prevInspBar['ma' + m.p];
+        const arrow = (val != null && prev != null) ? (val >= prev ? '↑' : '↓') : '';
+        const star = appState.baseMA === m.p ? '*' : '';
+        return {
+          ...m,
+          text: val != null ? `${m.label}${star} ${formatPrice(val)}${arrow}` : `${m.label}${star} --`
         };
-
-        let allTaiwanStocksList = [
-            { code: '^TWII', name: '台股加權指數', market: 'TWSE 大盤指數', aliases: ['加權指數', '大盤', '台股指數', 'TAIEX', 'TWII'] },
-            ...Object.entries(TW_STOCK_MAP)
-                .filter(([code]) => !['^TWII', 'TAIEX', '0000'].includes(code))
-                .map(([code, info]) => ({
-                    code,
-                    name: info.name,
-                    market: info.market
-                }))
-        ];
-        let stockDirectoryLoaded = false;
-        let stockDirectoryLoadingPromise = null;
-
-        async function ensureTaiwanStockDirectory() {
-            if (stockDirectoryLoaded) return;
-            if (stockDirectoryLoadingPromise) return stockDirectoryLoadingPromise;
-
-            stockDirectoryLoadingPromise = (async () => {
-                try {
-                    const cacheKey = 'zhu_tw_stock_directory_v2';
-                    const cachedRaw = localStorage.getItem(cacheKey);
-                    if (cachedRaw) {
-                        const cached = JSON.parse(cachedRaw);
-                        if (cached && Array.isArray(cached.items) && cached.items.length > 500 && (Date.now() - cached.ts < 7 * 86400 * 1000)) {
-                            mergeIntoStockDirectory(cached.items);
-                            stockDirectoryLoaded = true;
-                            return;
-                        }
-                    }
-
-                    const res = await fetch('https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo');
-                    if (res.ok) {
-                        const json = await res.json();
-                        if (json.status === 200 && Array.isArray(json.data) && json.data.length > 0) {
-                            const dedupMap = new Map();
-                            json.data.forEach(item => {
-                                const code = String(item.stock_id || '').trim();
-                                const name = String(item.stock_name || '').trim();
-                                const type = String(item.type || '').toLowerCase();
-                                if (!code || !name) return;
-                                if (!/^\d{4,6}[A-Z]?$/.test(code) && code !== 'TAIEX') return;
-                                const marketLabel = type === 'tpex'
-                                    ? 'TPEx 上櫃'
-                                    : (type === 'emerging' ? '興櫃' : 'TWSE 上市');
-                                dedupMap.set(code, { code, name, market: marketLabel });
-                            });
-                            const items = Array.from(dedupMap.values());
-                            mergeIntoStockDirectory(items);
-                            stockDirectoryLoaded = true;
-                            try {
-                                localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), items }));
-                            } catch (_) {}
-                        }
-                    }
-                } catch (_) {
-                } finally {
-                    stockDirectoryLoadingPromise = null;
-                }
-            })();
-
-            return stockDirectoryLoadingPromise;
-        }
-
-        function mergeIntoStockDirectory(items) {
-            const map = new Map(allTaiwanStocksList.map(item => [item.code, item]));
-            items.forEach(item => {
-                const existing = map.get(item.code);
-                map.set(item.code, {
-                    code: item.code,
-                    name: item.name,
-                    market: item.market || (existing ? existing.market : 'TWSE 上市'),
-                    aliases: existing ? existing.aliases : undefined
-                });
-                if (!TW_STOCK_MAP[item.code]) {
-                    TW_STOCK_MAP[item.code] = { name: item.name, market: item.market || 'TWSE 上市' };
-                }
-            });
-            allTaiwanStocksList = Array.from(map.values());
-        }
-
-        async function resolveStockQueryAsync(rawInput) {
-            const cleaned = (rawInput || '').trim();
-            if (!cleaned) return null;
-
-            const upper = cleaned.toUpperCase();
-            if (['加權指數', '大盤', '台股大盤', '加權', 'TAIEX', '^TWII', 'TWII', '0000'].includes(upper) || cleaned.includes('加權')) {
-                return {
-                    code: '^TWII',
-                    name: '台股加權指數',
-                    market: 'TWSE 大盤指數',
-                    isIndex: true
-                };
-            }
-
-            const findInList = () => {
-                const numMatch = cleaned.match(/^(\d{4,6}[A-Za-z]?)/);
-                if (numMatch) {
-                    const targetCode = numMatch[1].toUpperCase();
-                    const exactCodeItem = allTaiwanStocksList.find(s => s.code === targetCode);
-                    if (exactCodeItem) return exactCodeItem;
-                }
-
-                const noSpace = cleaned.replace(/\s+/g, '');
-                const exactNameItem = allTaiwanStocksList.find(s =>
-                    s.name.replace(/\s+/g, '') === noSpace ||
-                    (s.aliases && s.aliases.some(a => a.toUpperCase() === upper))
-                );
-                if (exactNameItem) return exactNameItem;
-
-                const partialMatches = allTaiwanStocksList.filter(s =>
-                    s.name.includes(noSpace) || noSpace.includes(s.name)
-                );
-                if (partialMatches.length > 0) {
-                    partialMatches.sort((a, b) => a.name.length - b.name.length);
-                    return partialMatches[0];
-                }
-                return null;
-            };
-
-            let matched = findInList();
-            if (!matched && !stockDirectoryLoaded) {
-                await ensureTaiwanStockDirectory();
-                matched = findInList();
-            }
-
-            if (matched) {
-                return {
-                    code: matched.code,
-                    name: matched.name,
-                    market: matched.market,
-                    isIndex: matched.code === '^TWII'
-                };
-            }
-
-            const fallbackNum = cleaned.match(/^(\d{4,6}[A-Za-z]?)$/);
-            if (fallbackNum) {
-                const code = fallbackNum[1].toUpperCase();
-                return {
-                    code,
-                    name: TW_STOCK_MAP[code]?.name || `台股 ${code}`,
-                    market: TW_STOCK_MAP[code]?.market || 'TWSE/TPEx',
-                    isIndex: false
-                };
-            }
-
-            return null;
-        }
-
-        const OVERLAY_MA_CONFIG = {
-            5:  { label: '5MA',  color: '#f59e0b', width: 1.7, dash: [] },
-            10: { label: '10MA', color: '#0ea5e9', width: 1.7, dash: [] },
-            20: { label: '20MA', color: '#9333ea', width: 2.0, dash: [4, 2] },
-            60: { label: '60MA', color: '#0d9488', width: 1.9, dash: [] }
-        };
-
-        /**
-         * ============================================================================
-         * 2. 全域狀態管理與數值格式化工具
-         * ============================================================================
-         */
-        const appState = {
-            currentCode: '',
-            displayName: '',
-            market: '',
-            isIndex: false,
-            isRealData: false,
-            hasIntradayLive: false,
-            intradayTimeLabel: '',
-            fullData: [],
-            visibleStartIdx: 0,
-            visibleEndIdx: 0,
-            maPeriod: 5,
-            overlayMas: new Set([5, 20]),
-            pivots: [],
-            crosshairIdx: null,
-            pinchStartDist: null,
-            pinchStartSpan: 0,
-            intradayTimer: null
-        };
-
-        function formatPrice(val) {
-            if (val === null || val === undefined || isNaN(val)) return '--';
-            const num = Number(val);
-            if (Math.abs(num) >= 1000) {
-                return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
-            }
-            if (Math.abs(num) >= 100) {
-                return num.toFixed(1).replace(/\.0$/, '');
-            }
-            return num.toFixed(2).replace(/\.00$/, '');
-        }
-
-        function formatVolumeLabel(rawVol, isIndex = false) {
-            if (rawVol === null || rawVol === undefined || isNaN(rawVol) || rawVol <= 0) return '0';
-            if (isIndex) {
-                const yi = rawVol / 100000000;
-                return yi >= 100 ? `${yi.toFixed(0)}億` : `${yi.toFixed(1)}億`;
-            }
-            const lots = rawVol / 1000;
-            if (lots >= 10000) return `${(lots / 10000).toFixed(1)}萬`;
-            return Math.round(lots).toLocaleString('en-US');
-        }
-
-        ensureTaiwanStockDirectory();
-
-        /**
-         * ============================================================================
-         * 3. 多源真實台股資料抓取引擎 (FinMind 歷史日K + 當天盤中即時行情強效穿透)
-         * ============================================================================
-         */
-        function getFormattedDate(daysOffset = 0) {
-            const d = new Date();
-            d.setDate(d.getDate() + daysOffset);
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
-        }
-
-        function getTaiwanTimeInfo() {
-            const now = new Date();
-            const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-            const twDate = new Date(utcMs + (8 * 3600000));
-            const day = twDate.getDay();
-            const hh = twDate.getHours();
-            const mm = twDate.getMinutes();
-            const minsOfDay = hh * 60 + mm;
-            const yyyy = twDate.getFullYear();
-            const mon = String(twDate.getMonth() + 1).padStart(2, '0');
-            const dd = String(twDate.getDate()).padStart(2, '0');
-            const fullDate = `${yyyy}-${mon}-${dd}`;
-            const timeStr = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-
-            const isWeekday = day >= 1 && day <= 5;
-            const isMarketOpen = isWeekday && minsOfDay >= 540 && minsOfDay <= 815;
-            return { twDate, fullDate, shortDate: `${mon}/${dd}`, timeStr, isWeekday, isMarketOpen };
-        }
-
-        function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            return fetch(url, { ...options, signal: controller.signal })
-                .finally(() => clearTimeout(timer));
-        }
-
-        async function fetchJsonWithCorsFallback(targetUrl, timeoutMs = 6500) {
-            const sep = targetUrl.includes('?') ? '&' : '?';
-            const bustedUrl = `${targetUrl}${sep}_cb=${Date.now()}`;
-            const candidates = [
-                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(bustedUrl)}`,
-                `https://api.allorigins.win/raw?url=${encodeURIComponent(bustedUrl)}`,
-                `https://corsproxy.org/?${encodeURIComponent(bustedUrl)}`,
-                bustedUrl
-            ];
-
-            return Promise.any(
-                candidates.map(async (reqUrl) => {
-                    const res = await fetchWithTimeout(reqUrl, {}, timeoutMs);
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const text = await res.text();
-                    const parsed = JSON.parse(text);
-                    if (!parsed) throw new Error('Empty JSON');
-                    return parsed;
-                })
-            );
-        }
-
-        async function fetchFromFinMind(code, isIndex = false) {
-            const startDate = getFormattedDate(-450);
-
-            if (isIndex) {
-                const indexUrls = [
-                    `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockIndicesPrice&data_id=TAIEX&start_date=${startDate}`,
-                    `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanIndicesTotalReturnIndex&data_id=TAIEX&start_date=${startDate}`
-                ];
-                for (const url of indexUrls) {
-                    try {
-                        const res = await fetchWithTimeout(url, {}, 7000);
-                        if (!res.ok) continue;
-                        const json = await res.json();
-                        if (json.status === 200 && Array.isArray(json.data) && json.data.length > 20) {
-                            const mapped = json.data
-                                .filter(item => item.close > 0)
-                                .map(item => ({
-                                    fullDate: item.date,
-                                    date: item.date.slice(5).replace('-', '/'),
-                                    open: Number(item.open || item.close),
-                                    high: Number(item.max || item.high || item.close),
-                                    low: Number(item.min || item.low || item.close),
-                                    close: Number(item.close),
-                                    volume: Number(item.Trading_Volume || item.volume || 0)
-                                }));
-                            if (mapped.length > 20) return mapped;
-                        }
-                    } catch (_) {}
-                }
-                throw new Error('FinMind 加權指數無資料');
-            }
-
-            const url = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(code)}&start_date=${startDate}`;
-            const res = await fetchWithTimeout(url, {}, 7500);
-            if (!res.ok) throw new Error('FinMind HTTP error');
-            const json = await res.json();
-            if (json.status !== 200 || !Array.isArray(json.data) || json.data.length === 0) {
-                throw new Error('FinMind 無此代號資料');
-            }
-
-            return json.data
-                .filter(item => item.close > 0 && item.open > 0)
-                .map(item => ({
-                    fullDate: item.date,
-                    date: item.date.slice(5).replace('-', '/'),
-                    open: Number(item.open),
-                    high: Number(item.max),
-                    low: Number(item.min),
-                    close: Number(item.close),
-                    volume: Number(item.Trading_Volume || 0)
-                }));
-        }
-
-        async function fetchFromYahooHistory(code, isIndex = false) {
-            const symbols = isIndex ? ['^TWII'] : [`${code}.TW`, `${code}.TWO`];
-            for (const sym of symbols) {
-                try {
-                    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1d`;
-                    const json = await fetchJsonWithCorsFallback(url, 6500);
-                    const result = json?.chart?.result?.[0];
-                    if (!result || !result.timestamp) continue;
-
-                    const timestamps = result.timestamp;
-                    const quote = result.indicators?.quote?.[0];
-                    if (!quote) continue;
-
-                    const bars = [];
-                    for (let i = 0; i < timestamps.length; i++) {
-                        const o = quote.open?.[i];
-                        const h = quote.high?.[i];
-                        const l = quote.low?.[i];
-                        const c = quote.close?.[i];
-                        const v = quote.volume?.[i] || 0;
-                        if (o != null && h != null && l != null && c != null && c > 0) {
-                            const d = new Date(timestamps[i] * 1000);
-                            const yyyy = d.getFullYear();
-                            const mm = String(d.getMonth() + 1).padStart(2, '0');
-                            const dd = String(d.getDate()).padStart(2, '0');
-                            bars.push({
-                                fullDate: `${yyyy}-${mm}-${dd}`,
-                                date: `${mm}/${dd}`,
-                                open: Number(o.toFixed(2)),
-                                high: Number(h.toFixed(2)),
-                                low: Number(l.toFixed(2)),
-                                close: Number(c.toFixed(2)),
-                                volume: Number(v)
-                            });
-                        }
-                    }
-                    if (bars.length > 20) {
-                        const detectedMarket = isIndex
-                            ? 'TWSE 大盤指數'
-                            : (sym.endsWith('.TWO') ? 'TPEx 上櫃' : 'TWSE 上市');
-                        return { bars, market: detectedMarket };
-                    }
-                } catch (_) {}
-            }
-            throw new Error('Yahoo 歷史日K無法連線');
-        }
-
-        async function fetchYahooIntradayBar(code, isIndex = false) {
-            const symbols = isIndex ? ['^TWII'] : [`${code}.TW`, `${code}.TWO`];
-            const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
-            const tasks = [];
-
-            for (const sym of symbols) {
-                for (const host of hosts) {
-                    tasks.push((async () => {
-                        const url = `https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=1m&includePrePost=false`;
-                        const json = await fetchJsonWithCorsFallback(url, 6000);
-                        const result = json?.chart?.result?.[0];
-                        const meta = result?.meta;
-                        if (!meta || !meta.regularMarketPrice || meta.regularMarketPrice <= 0) {
-                            throw new Error('無盤中報價');
-                        }
-
-                        const quote = result?.indicators?.quote?.[0];
-                        let dayOpen = Number(meta.regularMarketOpen || 0);
-                        let dayHigh = Number(meta.regularMarketDayHigh || 0);
-                        let dayLow = Number(meta.regularMarketDayLow || 0);
-                        const dayClose = Number(meta.regularMarketPrice);
-                        let dayVol = Number(meta.regularMarketVolume || 0);
-
-                        if (quote && Array.isArray(quote.close)) {
-                            const validOpens = (quote.open || []).filter(v => v != null && v > 0);
-                            const validHighs = (quote.high || []).filter(v => v != null && v > 0);
-                            const validLows = (quote.low || []).filter(v => v != null && v > 0);
-                            if (!dayOpen && validOpens.length > 0) dayOpen = validOpens[0];
-                            if (validHighs.length > 0) dayHigh = Math.max(dayHigh || 0, ...validHighs, dayClose);
-                            if (validLows.length > 0) dayLow = dayLow > 0 ? Math.min(dayLow, ...validLows, dayClose) : Math.min(...validLows, dayClose);
-                        }
-
-                        if (!dayOpen || dayOpen <= 0) dayOpen = dayClose;
-                        if (!dayHigh || dayHigh <= 0) dayHigh = Math.max(dayOpen, dayClose);
-                        if (!dayLow || dayLow <= 0) dayLow = Math.min(dayOpen, dayClose);
-
-                        const marketTs = meta.regularMarketTime ? meta.regularMarketTime * 1000 : Date.now();
-                        const utcMs = marketTs + (new Date(marketTs).getTimezoneOffset() * 60000);
-                        const twD = new Date(utcMs + (8 * 3600000));
-                        const yyyy = twD.getFullYear();
-                        const mm = String(twD.getMonth() + 1).padStart(2, '0');
-                        const dd = String(twD.getDate()).padStart(2, '0');
-                        const hh = String(twD.getHours()).padStart(2, '0');
-                        const min = String(twD.getMinutes()).padStart(2, '0');
-
-                        return {
-                            fullDate: `${yyyy}-${mm}-${dd}`,
-                            date: `${mm}/${dd}`,
-                            open: Number(dayOpen.toFixed(2)),
-                            high: Number(dayHigh.toFixed(2)),
-                            low: Number(dayLow.toFixed(2)),
-                            close: Number(dayClose.toFixed(2)),
-                            volume: dayVol,
-                            timeStr: `${hh}:${min}`,
-                            source: 'Yahoo 盤中即時',
-                            market: isIndex ? 'TWSE 大盤指數' : (sym.endsWith('.TWO') ? 'TPEx 上櫃' : 'TWSE 上市')
-                        };
-                    })());
-                }
-            }
-
-            return Promise.any(tasks);
-        }
-
-        async function fetchTwseIndexIntradayBar() {
-            const url = 'https://www.twse.com.tw/exchangeReport/MI_5MINS_INDEX?response=json';
-            const json = await fetchJsonWithCorsFallback(url, 6000);
-            if (!json || json.stat !== 'OK' || !Array.isArray(json.data) || json.data.length === 0) {
-                throw new Error('TWSE 大盤 5 秒指數無資料');
-            }
-
-            const parseIdxNum = (str) => Number(String(str || '').replace(/,/g, ''));
-            const validRows = json.data
-                .map(row => ({ time: row[0], val: parseIdxNum(row[1]) }))
-                .filter(r => r.val > 1000);
-
-            if (validRows.length === 0) throw new Error('TWSE 大盤有效點位為空');
-
-            const vals = validRows.map(r => r.val);
-            const open = vals[0];
-            const close = vals[vals.length - 1];
-            const high = Math.max(...vals);
-            const low = Math.min(...vals);
-            const lastTime = String(validRows[validRows.length - 1].time || '').slice(0, 5);
-
-            const rawDate = String(json.date || '');
-            let fullDate, shortDate;
-            if (rawDate.length === 8) {
-                fullDate = `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}`;
-                shortDate = `${rawDate.slice(4, 6)}/${rawDate.slice(6, 8)}`;
-            } else {
-                const tw = getTaiwanTimeInfo();
-                fullDate = tw.fullDate;
-                shortDate = tw.shortDate;
-            }
-
-            return {
-                fullDate,
-                date: shortDate,
-                open: Number(open.toFixed(2)),
-                high: Number(high.toFixed(2)),
-                low: Number(low.toFixed(2)),
-                close: Number(close.toFixed(2)),
-                volume: 0,
-                timeStr: lastTime || getTaiwanTimeInfo().timeStr,
-                source: 'TWSE 官方5秒指數',
-                market: 'TWSE 大盤指數'
-            };
-        }
-
-        async function fetchTwseMisIntradayBar(code, isIndex = false) {
-            const exChList = isIndex ? ['tse_t00.tw'] : [`tse_${code}.tw`, `otc_${code}.tw`];
-            return Promise.any(
-                exChList.map(async (exCh) => {
-                    const url = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${exCh}&json=1&delay=0`;
-                    const json = await fetchJsonWithCorsFallback(url, 6000);
-                    const item = json?.msgArray?.[0];
-                    if (!item) throw new Error('MIS 無資料');
-
-                    const parseNum = (v) => {
-                        const n = parseFloat(v);
-                        return isNaN(n) || n <= 0 ? 0 : n;
-                    };
-
-                    const close = parseNum(item.z) || parseNum(item.y);
-                    const open = parseNum(item.o) || close;
-                    const high = Math.max(parseNum(item.h), open, close);
-                    const lowCandidates = [parseNum(item.l), open, close].filter(n => n > 0);
-                    const low = lowCandidates.length > 0 ? Math.min(...lowCandidates) : close;
-                    const volLots = parseNum(item.v);
-
-                    if (!close || close <= 0) throw new Error('MIS 現價無效');
-
-                    const rawDate = String(item.d || '');
-                    let fullDate, shortDate;
-                    if (rawDate.length === 8) {
-                        fullDate = `${rawDate.slice(0, 4)}-${rawDate.slice(4, 6)}-${rawDate.slice(6, 8)}`;
-                        shortDate = `${rawDate.slice(4, 6)}/${rawDate.slice(6, 8)}`;
-                    } else {
-                        const tw = getTaiwanTimeInfo();
-                        fullDate = tw.fullDate;
-                        shortDate = tw.shortDate;
-                    }
-
-                    return {
-                        fullDate,
-                        date: shortDate,
-                        open: Number(open.toFixed(2)),
-                        high: Number(high.toFixed(2)),
-                        low: Number(low.toFixed(2)),
-                        close: Number(close.toFixed(2)),
-                        volume: Math.round(volLots * 1000),
-                        timeStr: String(item.t || '').slice(0, 5) || getTaiwanTimeInfo().timeStr,
-                        source: '證交所/櫃買 MIS 即時',
-                        market: isIndex ? 'TWSE 大盤指數' : (exCh.startsWith('otc_') ? 'TPEx 上櫃' : 'TWSE 上市')
-                    };
-                })
-            );
-        }
-
-        async function fetchLatestIntradayQuote(code, isIndex = false) {
-            const tasks = [
-                fetchYahooIntradayBar(code, isIndex),
-                fetchTwseMisIntradayBar(code, isIndex)
-            ];
-            if (isIndex) {
-                tasks.push(fetchTwseIndexIntradayBar());
-            }
-            return Promise.any(tasks);
-        }
-
-        function mergeIntradayBarIntoFullData(intradayBar) {
-            if (!intradayBar || !appState.fullData || appState.fullData.length === 0) return false;
-            const lastIdx = appState.fullData.length - 1;
-            const lastBar = appState.fullData[lastIdx];
-
-            if (lastBar.fullDate === intradayBar.fullDate) {
-                appState.fullData[lastIdx] = {
-                    ...lastBar,
-                    open: intradayBar.open || lastBar.open,
-                    high: Math.max(lastBar.high, intradayBar.high, intradayBar.close),
-                    low: Math.min(lastBar.low, intradayBar.low, intradayBar.close),
-                    close: intradayBar.close,
-                    volume: intradayBar.volume > 0 ? intradayBar.volume : lastBar.volume,
-                    isIntraday: true
-                };
-                return true;
-            }
-
-            if (intradayBar.fullDate > lastBar.fullDate) {
-                const prevSpan = appState.visibleEndIdx - appState.visibleStartIdx;
-                const wasAtRightEdge = appState.visibleEndIdx >= appState.fullData.length;
-                appState.fullData.push({
-                    fullDate: intradayBar.fullDate,
-                    date: intradayBar.date,
-                    open: intradayBar.open,
-                    high: intradayBar.high,
-                    low: intradayBar.low,
-                    close: intradayBar.close,
-                    volume: intradayBar.volume || 0,
-                    isIntraday: true
-                });
-                if (wasAtRightEdge) {
-                    appState.visibleEndIdx = appState.fullData.length;
-                    appState.visibleStartIdx = Math.max(0, appState.visibleEndIdx - prevSpan);
-                }
-                return true;
-            }
-
-            return false;
-        }
-
-        function generateFallbackStockData(code, isIndex = false) {
-            const seed = isIndex ? 23500 : (code.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) || 2330);
-            const basePrice = isIndex ? 23200 : (80 + (seed % 850));
-            const totalDays = 260;
-            const bars = [];
-            let price = basePrice;
-            const today = new Date();
-
-            for (let i = totalDays; i >= 0; i--) {
-                const d = new Date(today);
-                d.setDate(today.getDate() - i);
-                if (d.getDay() === 0 || d.getDay() === 6) continue;
-
-                const wave = Math.sin((totalDays - i) / 14) * (basePrice * 0.018);
-                const noise = Math.sin((totalDays - i) * 1.7 + seed) * (basePrice * 0.014);
-                const open = price;
-                const close = Math.max(10, open + wave * 0.35 + noise);
-                const high = Math.max(open, close) + Math.abs(noise) * 0.65;
-                const low = Math.max(5, Math.min(open, close) - Math.abs(wave) * 0.55);
-                price = close;
-
-                const yyyy = d.getFullYear();
-                const mm = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                bars.push({
-                    fullDate: `${yyyy}-${mm}-${dd}`,
-                    date: `${mm}/${dd}`,
-                    open: Number(open.toFixed(2)),
-                    high: Number(high.toFixed(2)),
-                    low: Number(low.toFixed(2)),
-                    close: Number(close.toFixed(2)),
-                    volume: Math.floor(15000000 + Math.abs(noise) * 1000000)
-                });
-            }
-            return bars;
-        }
-
-        /**
-         * ============================================================================
-         * 4. 朱家泓技術分析核心演算法（均線 + 5/10日均量 + KD(9) + 客觀均線穿越轉折波）
-         * ============================================================================
-         */
-        function calculateAllMAs(bars) {
-            const periods = [5, 10, 20, 60];
-            let prevK = 50;
-            let prevD = 50;
-
-            for (let i = 0; i < bars.length; i++) {
-                periods.forEach(p => {
-                    if (i >= p - 1) {
-                        let sum = 0;
-                        for (let j = 0; j < p; j++) {
-                            sum += bars[i - j].close;
-                        }
-                        bars[i][`ma${p}`] = sum / p;
-                    } else {
-                        bars[i][`ma${p}`] = null;
-                    }
-                });
-
-                // 5 日均量 & 10 日均量
-                if (i >= 4) {
-                    let vSum5 = 0;
-                    for (let j = 0; j < 5; j++) vSum5 += (bars[i - j].volume || 0);
-                    bars[i].vma5 = vSum5 / 5;
-                } else {
-                    bars[i].vma5 = null;
-                }
-
-                if (i >= 9) {
-                    let vSum10 = 0;
-                    for (let j = 0; j < 10; j++) vSum10 += (bars[i - j].volume || 0);
-                    bars[i].vma10 = vSum10 / 10;
-                } else {
-                    bars[i].vma10 = null;
-                }
-
-                // KD(9, 3, 3)
-                const startKd = Math.max(0, i - 8);
-                let highest9 = -Infinity;
-                let lowest9 = Infinity;
-                for (let j = startKd; j <= i; j++) {
-                    if (bars[j].high > highest9) highest9 = bars[j].high;
-                    if (bars[j].low < lowest9) lowest9 = bars[j].low;
-                }
-                const rsv = highest9 !== lowest9
-                    ? ((bars[i].close - lowest9) / (highest9 - lowest9)) * 100
-                    : 50;
-                const kVal = (2 / 3) * prevK + (1 / 3) * rsv;
-                const dVal = (2 / 3) * prevD + (1 / 3) * kVal;
-                prevK = kVal;
-                prevD = dVal;
-                bars[i].k9 = kVal;
-                bars[i].d9 = dVal;
-            }
-        }
-
-        function computeZhuPivots(bars, maPeriod) {
-            const pivots = [];
-            if (!bars || bars.length < maPeriod + 2) return pivots;
-
-            const maKey = `ma${maPeriod}`;
-            let state = null;
-            let segStart = 0;
-
-            for (let i = 0; i < bars.length; i++) {
-                const maVal = bars[i][maKey];
-                if (maVal == null) continue;
-
-                const pos = bars[i].close >= maVal ? 'above' : 'below';
-                if (state === null) {
-                    state = pos;
-                    segStart = i;
-                    continue;
-                }
-
-                if (state === 'above' && pos === 'below') {
-                    let maxH = -Infinity;
-                    let maxIdx = segStart;
-                    for (let j = segStart; j <= i; j++) {
-                        if (bars[j].high >= maxH) {
-                            maxH = bars[j].high;
-                            maxIdx = j;
-                        }
-                    }
-                    if (pivots.length > 0 && pivots[pivots.length - 1].type === 'H') {
-                        if (maxH > pivots[pivots.length - 1].price) {
-                            pivots[pivots.length - 1] = {
-                                type: 'H',
-                                index: maxIdx,
-                                date: bars[maxIdx].date,
-                                fullDate: bars[maxIdx].fullDate,
-                                price: maxH,
-                                isProvisional: false
-                            };
-                        }
-                    } else {
-                        pivots.push({
-                            type: 'H',
-                            index: maxIdx,
-                            date: bars[maxIdx].date,
-                            fullDate: bars[maxIdx].fullDate,
-                            price: maxH,
-                            isProvisional: false
-                        });
-                    }
-                    state = 'below';
-                    segStart = i;
-                } else if (state === 'below' && pos === 'above') {
-                    let minL = Infinity;
-                    let minIdx = segStart;
-                    for (let j = segStart; j <= i; j++) {
-                        if (bars[j].low <= minL) {
-                            minL = bars[j].low;
-                            minIdx = j;
-                        }
-                    }
-                    if (pivots.length > 0 && pivots[pivots.length - 1].type === 'L') {
-                        if (minL < pivots[pivots.length - 1].price) {
-                            pivots[pivots.length - 1] = {
-                                type: 'L',
-                                index: minIdx,
-                                date: bars[minIdx].date,
-                                fullDate: bars[minIdx].fullDate,
-                                price: minL,
-                                isProvisional: false
-                            };
-                        }
-                    } else {
-                        pivots.push({
-                            type: 'L',
-                            index: minIdx,
-                            date: bars[minIdx].date,
-                            fullDate: bars[minIdx].fullDate,
-                            price: minL,
-                            isProvisional: false
-                        });
-                    }
-                    state = 'above';
-                    segStart = i;
-                }
-            }
-
-            if (state !== null && segStart < bars.length) {
-                const lastIdx = bars.length - 1;
-                if (state === 'above') {
-                    let maxH = -Infinity;
-                    let maxIdx = segStart;
-                    for (let j = segStart; j <= lastIdx; j++) {
-                        if (bars[j].high >= maxH) {
-                            maxH = bars[j].high;
-                            maxIdx = j;
-                        }
-                    }
-                    if (pivots.length === 0 || pivots[pivots.length - 1].index !== maxIdx) {
-                        pivots.push({
-                            type: 'H',
-                            index: maxIdx,
-                            date: bars[maxIdx].date,
-                            fullDate: bars[maxIdx].fullDate,
-                            price: maxH,
-                            isProvisional: true
-                        });
-                    }
-                } else {
-                    let minL = Infinity;
-                    let minIdx = segStart;
-                    for (let j = segStart; j <= lastIdx; j++) {
-                        if (bars[j].low <= minL) {
-                            minL = bars[j].low;
-                            minIdx = j;
-                        }
-                    }
-                    if (pivots.length === 0 || pivots[pivots.length - 1].index !== minIdx) {
-                        pivots.push({
-                            type: 'L',
-                            index: minIdx,
-                            date: bars[minIdx].date,
-                            fullDate: bars[minIdx].fullDate,
-                            price: minL,
-                            isProvisional: true
-                        });
-                    }
-                }
-            }
-
-            let hNum = 0;
-            let lNum = 0;
-            pivots.forEach(p => {
-                if (p.type === 'H') {
-                    hNum++;
-                    p.label = `H${hNum}`;
-                } else {
-                    lNum++;
-                    p.label = `L${lNum}`;
-                }
-            });
-
-            return pivots;
-        }
-
-        function updateTopQuoteCard() {
-            const bars = appState.fullData;
-            if (!bars || bars.length === 0) return;
-
-            const latestBar = bars[bars.length - 1];
-            const prevBar = bars.length > 1 ? bars[bars.length - 2] : latestBar;
-
-            const titleText = appState.isIndex
-                ? `${appState.displayName} (TAIEX)`
-                : `${appState.displayName} (${appState.currentCode})`;
-            document.getElementById('stockTitle').textContent = titleText;
-
-            const mTag = document.getElementById('marketTag');
-            mTag.textContent = appState.market || 'TWSE/TPEx';
-            mTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700';
-
-            const sBar = bars[Math.max(0, appState.visibleStartIdx)];
-            const eBar = bars[Math.min(bars.length - 1, appState.visibleEndIdx - 1)];
-            const visCount = Math.max(1, appState.visibleEndIdx - appState.visibleStartIdx);
-            if (sBar && eBar) {
-                document.getElementById('dateRangeLabel').textContent =
-                    `區間：${sBar.fullDate} ~ ${eBar.fullDate} (${visCount}日)`;
-            }
-
-            const badgeEl = document.getElementById('visibleDaysBadge');
-            if (badgeEl) {
-                badgeEl.textContent = `顯示 ${visCount} 日`;
-                badgeEl.classList.remove('hidden');
-            }
-
-            const diff = latestBar.close - prevBar.close;
-            const pct = prevBar.close > 0 ? (diff / prevBar.close) * 100 : 0;
-            const sign = diff > 0 ? '+' : '';
-            const arrow = diff > 0 ? '▲ ' : (diff < 0 ? '▼ ' : '');
-            const colorCls = diff > 0 ? 'text-red-600' : (diff < 0 ? 'text-emerald-600' : 'text-slate-700');
-
-            const closeEl = document.getElementById('latestClose');
-            closeEl.textContent = formatPrice(latestBar.close);
-            closeEl.className = `text-xl sm:text-2xl font-black tracking-tight ${colorCls}`;
-
-            const chgEl = document.getElementById('latestChange');
-            chgEl.textContent = `${arrow}${sign}${formatPrice(diff)} (${sign}${pct.toFixed(2)}%)`;
-            chgEl.className = `text-xs font-bold ${colorCls}`;
-        }
-
-        function updateInspectorBar(idx) {
-            const bars = appState.fullData;
-            if (!bars || bars.length === 0) return;
-            const safeIdx = Math.max(0, Math.min(bars.length - 1, idx));
-            const bar = bars[safeIdx];
-
-            document.getElementById('inspectDate').textContent = bar.isIntraday ? `${bar.date}(盤中)` : bar.date;
-            document.getElementById('inspectOpen').textContent = formatPrice(bar.open);
-            document.getElementById('inspectHigh').textContent = formatPrice(bar.high);
-            document.getElementById('inspectLow').textContent = formatPrice(bar.low);
-
-            const inspectCloseEl = document.getElementById('inspectClose');
-            inspectCloseEl.textContent = formatPrice(bar.close);
-            inspectCloseEl.className = bar.close >= bar.open
-                ? 'text-xs font-bold text-red-600'
-                : 'text-xs font-bold text-emerald-600';
-
-            const inspectVolEl = document.getElementById('inspectVolume');
-            if (inspectVolEl) {
-                if (appState.isIndex) {
-                    inspectVolEl.textContent = bar.volume > 0 ? `${(bar.volume / 100000000).toFixed(1)} 億` : '大盤指數';
-                } else {
-                    const volLots = bar.volume > 0 ? Math.round(bar.volume / 1000) : 0;
-                    inspectVolEl.textContent = volLots > 0 ? `${volLots.toLocaleString('en-US')} 張` : '--';
-                }
-            }
-
-            const inspectKdEl = document.getElementById('inspectKd');
-            if (inspectKdEl && bar.k9 != null && bar.d9 != null) {
-                inspectKdEl.textContent = `K ${bar.k9.toFixed(1)} / D ${bar.d9.toFixed(1)}`;
-            }
-        }
-
-        function updateTrendAnalysisCard() {
-            const pivots = appState.pivots || [];
-            const badgeEl = document.getElementById('trendBadge');
-            const summaryEl = document.getElementById('trendSummary');
-            document.getElementById('pivotRuleHint').textContent = `基準：${appState.maPeriod}MA 穿越確認`;
-
-            const highs = pivots.filter(p => p.type === 'H');
-            const lows = pivots.filter(p => p.type === 'L');
-
-            if (highs.length < 2 || lows.length < 2) {
-                badgeEl.textContent = '轉折累積中';
-                badgeEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300';
-                summaryEl.textContent = `目前以 ${appState.maPeriod}MA 計算出的轉折高低點尚不足兩組完整波峰與波谷，建議切換「2個月」或「3個月」區間觀察完整頭底趨勢。`;
-                return;
-            }
-
-            const lastH = highs[highs.length - 1];
-            const prevH = highs[highs.length - 2];
-            const lastL = lows[lows.length - 1];
-            const prevL = lows[lows.length - 2];
-
-            const isHigherHigh = lastH.price > prevH.price;
-            const isHigherLow = lastL.price > prevL.price;
-            const isLowerHigh = lastH.price < prevH.price;
-            const isLowerLow = lastL.price < prevL.price;
-            const provNote = (lastH.isProvisional || lastL.isProvisional) ? '（含最新進行中虛線轉折）' : '';
-
-            if (isHigherHigh && isHigherLow) {
-                badgeEl.textContent = '多頭趨勢（頭頭高・底底高）';
-                badgeEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40';
-                summaryEl.textContent = `依 ${appState.maPeriod}MA 轉折法則${provNote}：近期波峰 ${lastH.label} (${formatPrice(lastH.price)}) 高於 ${prevH.label} (${formatPrice(prevH.price)})，且波谷 ${lastL.label} (${formatPrice(lastL.price)}) 高於 ${prevL.label} (${formatPrice(prevL.price)})。符合朱家泓「頭頭高、底底高」多頭架構，順勢拉回不破前低找「回後買上漲」機會。`;
-            } else if (isLowerHigh && isLowerLow) {
-                badgeEl.textContent = '空頭趨勢（頭頭低・底底低）';
-                badgeEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-                summaryEl.textContent = `依 ${appState.maPeriod}MA 轉折法則${provNote}：近期波峰 ${lastH.label} (${formatPrice(lastH.price)}) 低於 ${prevH.label} (${formatPrice(prevH.price)})，且波谷 ${lastL.label} (${formatPrice(lastL.price)}) 跌破 ${prevL.label} (${formatPrice(prevL.price)})。符合「頭頭低、底底低」空頭架構，反彈不過前高宜謹慎保守。`;
-            } else {
-                badgeEl.textContent = '箱型盤整（頭底交錯）';
-                badgeEl.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
-                summaryEl.textContent = `依 ${appState.maPeriod}MA 轉折法則${provNote}：近期高點（${prevH.label} ${formatPrice(prevH.price)} → ${lastH.label} ${formatPrice(lastH.price)}）與低點（${prevL.label} ${formatPrice(prevL.price)} → ${lastL.label} ${formatPrice(lastL.price)}）呈現收斂或交錯盤整，靜待帶量長紅突破上頸線或黑K跌破下頸線再順勢操作。`;
-            }
-        }
-
-        function renderPivotList() {
-            const listEl = document.getElementById('pivotList');
-            const pivots = appState.pivots || [];
-            if (pivots.length === 0) {
-                listEl.innerHTML = '<span class="text-slate-400 text-[11px]">此區間尚無均線穿越轉折點</span>';
-                return;
-            }
-
-            const recent = pivots.slice(-10).reverse();
-            listEl.innerHTML = recent.map(p => {
-                const isH = p.type === 'H';
-                const badgeStyle = isH
-                    ? 'bg-red-50 text-red-700 border-red-200'
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                const dashBorder = p.isProvisional ? 'border-dashed' : '';
-                const tagSuffix = p.isProvisional ? '(暫)' : '';
-                return `<button type="button" onclick="focusOnBarIndex(${p.index})" class="px-2.5 py-1.5 rounded-xl border ${badgeStyle} ${dashBorder} shrink-0 text-left hover:opacity-80 transition">
-                    <div class="font-extrabold">${p.label}${tagSuffix} ${formatPrice(p.price)}</div>
-                    <div class="text-[10px] opacity-75">${p.date}</div>
-                </button>`;
-            }).join('');
-        }
-
-        function focusOnBarIndex(targetIdx) {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            const span = appState.visibleEndIdx - appState.visibleStartIdx;
-            if (targetIdx < appState.visibleStartIdx || targetIdx >= appState.visibleEndIdx) {
-                let newStart = Math.max(0, targetIdx - Math.floor(span / 2));
-                let newEnd = Math.min(appState.fullData.length, newStart + span);
-                if (newEnd - newStart < span) newStart = Math.max(0, newEnd - span);
-                appState.visibleStartIdx = newStart;
-                appState.visibleEndIdx = newEnd;
-            }
-            appState.crosshairIdx = targetIdx;
-            updateTopQuoteCard();
-            updateInspectorBar(targetIdx);
-            drawChart();
-        }
-
-        function recalculateAndRender() {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            calculateAllMAs(appState.fullData);
-            appState.pivots = computeZhuPivots(appState.fullData, appState.maPeriod);
-            updateTopQuoteCard();
-            const inspectIdx = appState.crosshairIdx != null ? appState.crosshairIdx : (appState.fullData.length - 1);
-            updateInspectorBar(inspectIdx);
-            updateTrendAnalysisCard();
-            renderPivotList();
-            drawChart();
-        }
-
-        /**
-         * ============================================================================
-         * 5. 三合一連動畫布繪圖引擎：K線轉折波 + 成交量(5/10均量) + KD(9,3,3)
-         * ============================================================================
-         */
-        function drawChart() {
-            const canvas = document.getElementById('klineCanvas');
-            const container = document.getElementById('chartContainer');
-            if (!canvas || !container) return;
-
-            const dpr = window.devicePixelRatio || 1;
-            const rect = container.getBoundingClientRect();
-            const width = rect.width;
-            const height = rect.height;
-            if (width <= 0 || height <= 0) return;
-
-            if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-                canvas.width = Math.round(width * dpr);
-                canvas.height = Math.round(height * dpr);
-            }
-
-            const ctx = canvas.getContext('2d');
-            ctx.save();
-            ctx.scale(dpr, dpr);
-            ctx.clearRect(0, 0, width, height);
-
-            const fullBars = appState.fullData;
-            if (!fullBars || fullBars.length === 0) {
-                ctx.restore();
-                return;
-            }
-
-            const startIdx = Math.max(0, appState.visibleStartIdx);
-            const endIdx = Math.min(fullBars.length, appState.visibleEndIdx);
-            const visibleBars = fullBars.slice(startIdx, endIdx);
-            if (visibleBars.length === 0) {
-                ctx.restore();
-                return;
-            }
-
-            // 共同 X 軸邊界，確保三張圖表日期完全對齊且同步縮放
-            const padLeft = 10;
-            const padRight = 56;
-            const plotW = width - padLeft - padRight;
-
-            // 垂直三區塊配置：主圖 K 線 (~50%) + 成交量圖 (~16%) + KD 指標圖 (~20%) + 底部日期列
-            const kTop = 26;
-            const kH = Math.round(height * 0.50);
-            const kBottom = kTop + kH;
-
-            const volTop = kBottom + 24;
-            const volH = Math.round(height * 0.16);
-            const volBottom = volTop + volH;
-
-            const kdTop = volBottom + 24;
-            const kdH = Math.max(60, height - kdTop - 24);
-            const kdBottom = kdTop + kdH;
-
-            const count = visibleBars.length;
-            const stepX = plotW / count;
-            const idxToX = (localIdx) => padLeft + (localIdx + 0.5) * stepX;
-
-            // 當前查價 K 棒索引（供主圖均線列、成交量均量列與 KD 列同步顯示）
-            const inspectIdx = appState.crosshairIdx != null && appState.crosshairIdx >= startIdx && appState.crosshairIdx < endIdx
-                ? appState.crosshairIdx
-                : (endIdx - 1);
-            const focusBar = fullBars[inspectIdx] || visibleBars[visibleBars.length - 1];
-            const prevFocusBar = inspectIdx > 0 ? fullBars[inspectIdx - 1] : null;
-
-            // ------------------------------------------------------------------
-            // A-0. 主圖內上方：均線即時數值與方向箭頭列（自動縮放確保 5/10/20/60MA 完整顯示）
-            // ------------------------------------------------------------------
-            ctx.save();
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            const maLegendItems = [
-                { p: 5, label: '5M', color: '#d97706' },
-                { p: 10, label: '10M', color: '#0284c7' },
-                { p: 20, label: '20M', color: '#9333ea' },
-                { p: 60, label: '60M', color: '#0d9488' }
-            ];
-            const maTexts = maLegendItems.map(m => {
-                const val = focusBar[`ma${m.p}`];
-                const prevVal = prevFocusBar ? prevFocusBar[`ma${m.p}`] : null;
-                let arrow = '';
-                if (val != null && prevVal != null) {
-                    if (val > prevVal) arrow = '↑';
-                    else if (val < prevVal) arrow = '↓';
-                    else arrow = '→';
-                }
-                return {
-                    color: m.color,
-                    text: `${m.label}${m.p === appState.maPeriod ? '*' : ''} ${formatPrice(val)}${arrow}`
-                };
-            });
-
-            const maHeaderY = 12;
-            const availW = width - padLeft - 8;
-            let maFontSize = 9.5;
-            let maGap = 8;
-            const measureTotal = (fs, gap) => {
-                ctx.font = `700 ${fs}px Inter, sans-serif`;
-                return maTexts.reduce((acc, item) => acc + ctx.measureText(item.text).width, 0) + gap * (maTexts.length - 1);
-            };
-            while (maFontSize > 7.5 && measureTotal(maFontSize, maGap) > availW) {
-                maFontSize -= 0.5;
-                maGap = Math.max(4, maGap - 1);
-            }
-            ctx.font = `700 ${maFontSize}px Inter, sans-serif`;
-            let cursorX = padLeft;
-            maTexts.forEach(item => {
-                ctx.fillStyle = item.color;
-                ctx.fillText(item.text, cursorX, maHeaderY);
-                cursorX += ctx.measureText(item.text).width + maGap;
-            });
-            ctx.restore();
-
-            // ------------------------------------------------------------------
-            // A. 主圖：K 線轉折波與疊加均線
-            // ------------------------------------------------------------------
-            let minPrice = Infinity;
-            let maxPrice = -Infinity;
-            visibleBars.forEach(b => {
-                if (b.low < minPrice) minPrice = b.low;
-                if (b.high > maxPrice) maxPrice = b.high;
-                appState.overlayMas.forEach(p => {
-                    const mv = b[`ma${p}`];
-                    if (mv != null) {
-                        if (mv < minPrice) minPrice = mv;
-                        if (mv > maxPrice) maxPrice = mv;
-                    }
-                });
-            });
-
-            if (minPrice === maxPrice) {
-                minPrice *= 0.98;
-                maxPrice *= 1.02;
-            }
-            const pricePad = (maxPrice - minPrice) * 0.1;
-            minPrice -= pricePad;
-            maxPrice += pricePad;
-
-            const yToPx = (val) => kTop + ((maxPrice - val) / (maxPrice - minPrice)) * kH;
-
-            // 主圖水平網格線與右側價格刻度
-            ctx.strokeStyle = '#f1f5f9';
-            ctx.lineWidth = 1;
-            ctx.fillStyle = '#64748b';
-            ctx.font = '600 10px Inter, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-
-            const gridRows = 4;
-            for (let g = 0; g <= gridRows; g++) {
-                const ratio = g / gridRows;
-                const y = kTop + ratio * kH;
-                const priceVal = maxPrice - ratio * (maxPrice - minPrice);
-
-                ctx.beginPath();
-                ctx.moveTo(padLeft, y);
-                ctx.lineTo(padLeft + plotW, y);
-                ctx.stroke();
-
-                ctx.fillText(formatPrice(priceVal), padLeft + plotW + 6, y);
-            }
-
-            // 疊加均線 (5MA / 10MA / 20MA / 60MA)
-            [60, 20, 10, 5].forEach(p => {
-                if (!appState.overlayMas.has(p)) return;
-                const cfg = OVERLAY_MA_CONFIG[p];
-                ctx.save();
-                ctx.strokeStyle = cfg.color;
-                ctx.lineWidth = cfg.width;
-                ctx.setLineDash(cfg.dash);
-                ctx.beginPath();
-                let started = false;
-                for (let i = 0; i < count; i++) {
-                    const mv = visibleBars[i][`ma${p}`];
-                    if (mv == null) continue;
-                    const x = idxToX(i);
-                    const y = yToPx(mv);
-                    if (!started) {
-                        ctx.moveTo(x, y);
-                        started = true;
-                    } else {
-                        ctx.lineTo(x, y);
-                    }
-                }
-                ctx.stroke();
-                ctx.restore();
-            });
-
-            // 繪製 K 線蠟燭圖
-            const candleW = Math.max(2, Math.min(18, stepX * 0.68));
-            for (let i = 0; i < count; i++) {
-                const b = visibleBars[i];
-                const x = idxToX(i);
-                const yOpen = yToPx(b.open);
-                const yClose = yToPx(b.close);
-                const yHigh = yToPx(b.high);
-                const yLow = yToPx(b.low);
-
-                const isUp = b.close >= b.open;
-                const color = isUp ? '#dc2626' : '#059669';
-
-                ctx.strokeStyle = color;
-                ctx.lineWidth = Math.max(1, Math.min(2, candleW * 0.18));
-                ctx.beginPath();
-                ctx.moveTo(x, yHigh);
-                ctx.lineTo(x, yLow);
-                ctx.stroke();
-
-                const bodyTop = Math.min(yOpen, yClose);
-                const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
-                ctx.fillStyle = color;
-                ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
-            }
-
-            // 繪製朱家泓轉折波折線（已確認為實線；最後一條進行中為虛線）
-            const allPivots = appState.pivots || [];
-            if (allPivots.length >= 2) {
-                ctx.save();
-                ctx.strokeStyle = '#1e3a8a';
-                ctx.lineWidth = 2.2;
-                ctx.lineJoin = 'round';
-                ctx.lineCap = 'round';
-
-                let firstVisPivotArrIdx = allPivots.findIndex(p => p.index >= startIdx);
-                if (firstVisPivotArrIdx === -1) firstVisPivotArrIdx = allPivots.length;
-                const drawFrom = Math.max(0, firstVisPivotArrIdx - 1);
-
-                let lastVisPivotArrIdx = allPivots.length - 1;
-                for (let k = drawFrom; k < allPivots.length; k++) {
-                    if (allPivots[k].index >= endIdx) {
-                        lastVisPivotArrIdx = k;
-                        break;
-                    }
-                }
-
-                ctx.beginPath();
-                ctx.rect(padLeft, kTop, plotW, kH);
-                ctx.clip();
-
-                for (let k = drawFrom; k < lastVisPivotArrIdx; k++) {
-                    const p1 = allPivots[k];
-                    const p2 = allPivots[k + 1];
-                    const x1 = padLeft + (p1.index - startIdx + 0.5) * stepX;
-                    const y1 = yToPx(p1.price);
-                    const x2 = padLeft + (p2.index - startIdx + 0.5) * stepX;
-                    const y2 = yToPx(p2.price);
-
-                    ctx.beginPath();
-                    if (p2.isProvisional) ctx.setLineDash([5, 4]);
-                    else ctx.setLineDash([]);
-                    ctx.moveTo(x1, y1);
-                    ctx.lineTo(x2, y2);
-                    ctx.stroke();
-                }
-                ctx.restore();
-            }
-
-            // 繪製轉折高低點圓點與標籤
-            allPivots.forEach(p => {
-                if (p.index < startIdx || p.index >= endIdx) return;
-                const x = padLeft + (p.index - startIdx + 0.5) * stepX;
-                const y = yToPx(p.price);
-                const isH = p.type === 'H';
-
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(x, y, 3.4, 0, Math.PI * 2);
-                ctx.fillStyle = isH ? '#dc2626' : '#059669';
-                ctx.fill();
-                ctx.lineWidth = 1.4;
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
-
-                const labelText = `${p.label}${p.isProvisional ? '(暫)' : ''} ${formatPrice(p.price)}`;
-                ctx.font = '700 9.5px Inter, sans-serif';
-                const textW = ctx.measureText(labelText).width;
-                const boxW = textW + 7;
-                const boxH = 14;
-                const boxX = Math.max(padLeft + 2, Math.min(padLeft + plotW - boxW - 2, x - boxW / 2));
-                const boxY = isH
-                    ? Math.max(kTop + 2, y - boxH - 5)
-                    : Math.min(kBottom - boxH - 2, y + 5);
-
-                ctx.fillStyle = isH ? 'rgba(254, 226, 226, 0.94)' : 'rgba(209, 250, 229, 0.94)';
-                ctx.strokeStyle = isH ? '#fca5a5' : '#6ee7b7';
-                ctx.lineWidth = 1;
-                if (p.isProvisional) ctx.setLineDash([3, 2]);
-                ctx.beginPath();
-                ctx.roundRect(boxX, boxY, boxW, boxH, 4);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.setLineDash([]);
-                ctx.fillStyle = isH ? '#991b1b' : '#065f46';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(labelText, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
-                ctx.restore();
-            });
-
-            // ------------------------------------------------------------------
-            // B. 副圖一：成交量柱狀圖 + 5日均量線 + 10日均量線
-            // ------------------------------------------------------------------
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(padLeft, volTop - 16);
-            ctx.lineTo(width - padRight + 48, volTop - 16);
-            ctx.stroke();
-
-            ctx.font = '700 10px Inter, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            const volUnit = appState.isIndex ? '量' : '量(張)';
-            ctx.fillStyle = '#334155';
-            ctx.fillText(`${volUnit} ${formatVolumeLabel(focusBar.volume, appState.isIndex)}`, padLeft, volTop - 8);
-
-            const v5Text = `5均 ${formatVolumeLabel(focusBar.vma5, appState.isIndex)}`;
-            ctx.fillStyle = '#d97706';
-            ctx.fillText(v5Text, padLeft + 88, volTop - 8);
-
-            const v10Text = `10均 ${formatVolumeLabel(focusBar.vma10, appState.isIndex)}`;
-            ctx.fillStyle = '#0284c7';
-            ctx.fillText(v10Text, padLeft + 168, volTop - 8);
-
-            let maxVol = 0;
-            visibleBars.forEach(b => {
-                if ((b.volume || 0) > maxVol) maxVol = b.volume;
-                if ((b.vma5 || 0) > maxVol) maxVol = b.vma5;
-                if ((b.vma10 || 0) > maxVol) maxVol = b.vma10;
-            });
-            if (maxVol <= 0) maxVol = 1;
-            maxVol *= 1.1;
-
-            const volToY = (v) => volBottom - (Math.max(0, v) / maxVol) * volH;
-
-            // 成交量網格與右側刻度
-            ctx.strokeStyle = '#f1f5f9';
-            ctx.fillStyle = '#64748b';
-            ctx.font = '600 9.5px Inter, sans-serif';
-            ctx.textAlign = 'left';
-            [0, 0.5, 1].forEach(ratio => {
-                const y = volBottom - ratio * volH;
-                ctx.beginPath();
-                ctx.moveTo(padLeft, y);
-                ctx.lineTo(padLeft + plotW, y);
-                ctx.stroke();
-                if (ratio > 0) {
-                    ctx.fillText(formatVolumeLabel(maxVol * ratio, appState.isIndex), padLeft + plotW + 6, y);
-                }
-            });
-
-            // 成交量柱狀
-            for (let i = 0; i < count; i++) {
-                const b = visibleBars[i];
-                const x = idxToX(i);
-                const isUp = b.close >= b.open;
-                const yTop = volToY(b.volume || 0);
-                const barH = Math.max(1, volBottom - yTop);
-                ctx.fillStyle = isUp ? 'rgba(220, 38, 38, 0.72)' : 'rgba(5, 150, 105, 0.72)';
-                ctx.fillRect(x - candleW / 2, yTop, candleW, barH);
-            }
-
-            // 5日均量線 (琥珀橘)
-            ctx.save();
-            ctx.strokeStyle = '#d97706';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            let v5Started = false;
-            for (let i = 0; i < count; i++) {
-                const v = visibleBars[i].vma5;
-                if (v == null) continue;
-                const x = idxToX(i);
-                const y = volToY(v);
-                if (!v5Started) { ctx.moveTo(x, y); v5Started = true; }
-                else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-            ctx.restore();
-
-            // 10日均量線 (天藍)
-            ctx.save();
-            ctx.strokeStyle = '#0284c7';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            let v10Started = false;
-            for (let i = 0; i < count; i++) {
-                const v = visibleBars[i].vma10;
-                if (v == null) continue;
-                const x = idxToX(i);
-                const y = volToY(v);
-                if (!v10Started) { ctx.moveTo(x, y); v10Started = true; }
-                else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-            ctx.restore();
-
-            // ------------------------------------------------------------------
-            // C. 副圖二：KD(9, 3, 3) 指標圖（含 20 / 50 / 80 參考線）
-            // ------------------------------------------------------------------
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(padLeft, kdTop - 16);
-            ctx.lineTo(width - padRight + 48, kdTop - 16);
-            ctx.stroke();
-
-            ctx.font = '700 10px Inter, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#334155';
-            ctx.fillText('KD(9,3,3)', padLeft, kdTop - 8);
-            ctx.fillStyle = '#dc2626';
-            ctx.fillText(`K ${focusBar.k9 != null ? focusBar.k9.toFixed(1) : '--'}`, padLeft + 62, kdTop - 8);
-            ctx.fillStyle = '#2563eb';
-            ctx.fillText(`D ${focusBar.d9 != null ? focusBar.d9.toFixed(1) : '--'}`, padLeft + 114, kdTop - 8);
-
-            const kdToY = (v) => kdBottom - (Math.max(0, Math.min(100, v)) / 100) * kdH;
-
-            // 20 / 50 / 80 水平虛線參考線
-            [20, 50, 80].forEach(level => {
-                const y = kdToY(level);
-                ctx.save();
-                ctx.strokeStyle = level === 50 ? '#cbd5e1' : '#e2e8f0';
-                ctx.setLineDash([3, 3]);
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(padLeft, y);
-                ctx.lineTo(padLeft + plotW, y);
-                ctx.stroke();
-                ctx.restore();
-
-                ctx.fillStyle = '#64748b';
-                ctx.font = '600 9.5px Inter, sans-serif';
-                ctx.textAlign = 'left';
-                ctx.fillText(String(level), padLeft + plotW + 6, y);
-            });
-
-            // K 線（紅）
-            ctx.save();
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            for (let i = 0; i < count; i++) {
-                const x = idxToX(i);
-                const y = kdToY(visibleBars[i].k9 ?? 50);
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-            ctx.restore();
-
-            // D 線（藍）
-            ctx.save();
-            ctx.strokeStyle = '#2563eb';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            for (let i = 0; i < count; i++) {
-                const x = idxToX(i);
-                const y = kdToY(visibleBars[i].d9 ?? 50);
-                if (i === 0) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-            }
-            ctx.stroke();
-            ctx.restore();
-
-            // ------------------------------------------------------------------
-            // D. 共同底部日期刻度（與上方三圖完全對齊）
-            // ------------------------------------------------------------------
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillStyle = '#64748b';
-            ctx.font = '600 10px Inter, sans-serif';
-            const tickStep = Math.max(1, Math.floor(count / 4));
-            for (let i = 0; i < count; i += tickStep) {
-                const x = idxToX(i);
-                ctx.fillText(visibleBars[i].date, x, kdBottom + 6);
-            }
-
-            // ------------------------------------------------------------------
-            // E. 三圖貫穿式垂直十字線查價游標
-            // ------------------------------------------------------------------
-            if (appState.crosshairIdx != null && appState.crosshairIdx >= startIdx && appState.crosshairIdx < endIdx) {
-                const localIdx = appState.crosshairIdx - startIdx;
-                const cx = idxToX(localIdx);
-                const cy = yToPx(visibleBars[localIdx].close);
-
-                ctx.save();
-                ctx.strokeStyle = '#475569';
-                ctx.lineWidth = 1;
-                ctx.setLineDash([3, 3]);
-
-                // 貫穿 K線 + 成交量 + KD 三張圖的垂直線
-                ctx.beginPath();
-                ctx.moveTo(cx, kTop);
-                ctx.lineTo(cx, kdBottom);
-                ctx.stroke();
-
-                // K線主圖水平價位線
-                ctx.beginPath();
-                ctx.moveTo(padLeft, cy);
-                ctx.lineTo(padLeft + plotW, cy);
-                ctx.stroke();
-                ctx.restore();
-            }
-
-            ctx.restore();
-        }
-
-        /**
-         * ============================================================================
-         * 6. 互動操作與 Android 原生分享面板（同步手勢第一順位喚起）＋ 剪貼簿備援
-         * ============================================================================
-         */
-        function showToast(msg) {
-            const box = document.getElementById('toastBox');
-            const msgEl = document.getElementById('toastMsg');
-            msgEl.textContent = msg;
-            box.classList.remove('hidden');
-        }
-
-        function setDataSourceBadge(mode, labelText) {
-            const dot = document.getElementById('statusDot');
-            const text = document.getElementById('dataSourceText');
-            text.textContent = labelText;
-            if (mode === 'live') {
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-red-500 animate-ping';
-            } else if (mode === 'real') {
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-            } else if (mode === 'fallback') {
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-            } else {
-                dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
-            }
-        }
-
-        async function refreshIntradayOnly(manualClick = false) {
-            if (!appState.currentCode || !appState.fullData || appState.fullData.length === 0) {
-                if (manualClick) showToast('請先輸入股名/代號或點選快捷查詢後再刷新盤中報價');
-                return;
-            }
-
-            const icon = document.getElementById('refreshIcon');
-            if (icon) icon.classList.add('animate-spin');
-
-            try {
-                const quote = await fetchLatestIntradayQuote(appState.currentCode, appState.isIndex);
-                const merged = mergeIntradayBarIntoFullData(quote);
-                if (merged) {
-                    appState.hasIntradayLive = true;
-                    appState.intradayTimeLabel = quote.timeStr || getTaiwanTimeInfo().timeStr;
-                    if (quote.market && appState.market === 'TWSE/TPEx') appState.market = quote.market;
-                    setDataSourceBadge('live', `盤中即時 ${appState.intradayTimeLabel}`);
-                    recalculateAndRender();
-                    if (manualClick) {
-                        showToast(`已同步最新盤中行情（${quote.source}｜現價 ${formatPrice(quote.close)}）`);
-                    }
-                } else if (manualClick) {
-                    showToast(`目前最新報價日期為 ${quote.fullDate}（已為最新數據）`);
-                }
-            } catch (_) {
-                if (manualClick) {
-                    showToast('暫無法取得盤中即時報價，目前顯示最新日K收盤數據');
-                }
-            } finally {
-                if (icon) icon.classList.remove('animate-spin');
-            }
-        }
-
-        function startIntradayPolling() {
-            if (appState.intradayTimer) {
-                clearInterval(appState.intradayTimer);
-                appState.intradayTimer = null;
-            }
-            appState.intradayTimer = setInterval(() => {
-                const tw = getTaiwanTimeInfo();
-                if (tw.isMarketOpen && appState.currentCode) {
-                    refreshIntradayOnly(false);
-                }
-            }, 30000);
-        }
-
-        async function loadStock(rawQuery) {
-            const resolved = await resolveStockQueryAsync(rawQuery);
-            if (!resolved) {
-                showToast(`找不到「${rawQuery}」對應的台股代號，請確認名稱或直接輸入 4 碼股票代號`);
-                return;
-            }
-
-            document.getElementById('autocompleteDropdown').classList.add('hidden');
-            document.getElementById('idleOverlay').classList.add('hidden');
-            document.getElementById('toastBox').classList.add('hidden');
-
-            const loadingOverlay = document.getElementById('loadingOverlay');
-            document.getElementById('loadingText').textContent = `正在載入 ${resolved.name} (${resolved.code}) 歷史日K與盤中報價...`;
-            loadingOverlay.classList.remove('hidden');
-
-            appState.currentCode = resolved.code;
-            appState.displayName = resolved.name;
-            appState.market = resolved.market;
-            appState.isIndex = Boolean(resolved.isIndex);
-            appState.hasIntradayLive = false;
-            appState.crosshairIdx = null;
-
-            const stockInputEl = document.getElementById('stockInput');
-            stockInputEl.value = resolved.isIndex ? '加權指數' : `${resolved.code} ${resolved.name}`;
-            document.getElementById('clearInputBtn').classList.remove('hidden');
-
-            try {
-                let bars = null;
-                let sourceLabel = 'FinMind 真實日K';
-
-                try {
-                    bars = await fetchFromFinMind(resolved.code, resolved.isIndex);
-                } catch (_) {
-                    const yh = await fetchFromYahooHistory(resolved.code, resolved.isIndex);
-                    bars = yh.bars;
-                    appState.market = yh.market;
-                    sourceLabel = 'Yahoo 真實日K';
-                }
-
-                appState.fullData = bars;
-                appState.isRealData = true;
-
-                const activeRangeBtn = document.querySelector('.range-btn.bg-white');
-                const days = activeRangeBtn ? Number(activeRangeBtn.dataset.days) : 22;
-                appState.visibleEndIdx = bars.length;
-                appState.visibleStartIdx = Math.max(0, bars.length - days);
-
-                setDataSourceBadge('real', sourceLabel);
-                recalculateAndRender();
-
-                try {
-                    const intradayBar = await fetchLatestIntradayQuote(resolved.code, resolved.isIndex);
-                    const merged = mergeIntradayBarIntoFullData(intradayBar);
-                    if (merged) {
-                        appState.hasIntradayLive = true;
-                        appState.intradayTimeLabel = intradayBar.timeStr || getTaiwanTimeInfo().timeStr;
-                        if (intradayBar.market && appState.market === 'TWSE/TPEx') {
-                            appState.market = intradayBar.market;
-                        }
-                        setDataSourceBadge('live', `盤中即時 ${appState.intradayTimeLabel}`);
-                        recalculateAndRender();
-                    }
-                } catch (_) {}
-
-                startIntradayPolling();
-            } catch (_) {
-                const fallbackBars = generateFallbackStockData(resolved.code, resolved.isIndex);
-                appState.fullData = fallbackBars;
-                appState.isRealData = false;
-                appState.visibleEndIdx = fallbackBars.length;
-                appState.visibleStartIdx = Math.max(0, fallbackBars.length - 22);
-                setDataSourceBadge('fallback', '離線範例數據');
-                recalculateAndRender();
-                showToast('網路或 API 暫時無法連線，已切換為離線範例走勢供演練');
-            } finally {
-                loadingOverlay.classList.add('hidden');
-            }
-        }
-
-        function buildGeminiMarkdownPayload() {
-            const count = Math.min(22, appState.fullData.length);
-            const startIdx = appState.fullData.length - count;
-            const recentBars = appState.fullData.slice(startIdx);
-            const latestBar = recentBars[recentBars.length - 1];
-            const titleLabel = appState.isIndex
-                ? `${appState.displayName} (TAIEX)`
-                : `${appState.displayName} (${appState.currentCode})`;
-
-            const volHeader = appState.isIndex ? '成交金額(億)' : '成交量(張)';
-            const pivotSummaryLines = (appState.pivots || []).slice(-8).map(p => {
-                const statusTag = p.isProvisional ? '進行中(暫・尚未穿越均線)' : '已確認成型';
-                return `- **${p.label}**（${p.type === 'H' ? '轉折高點' : '轉折低點'}）：\`${formatPrice(p.price)}\`（日期：${p.fullDate}｜狀態：${statusTag}）`;
-            });
-
-            const headerLines = [
-                `# 朱家泓技術分析數據報告：${titleLabel}`,
-                ``,
-                `- **市場別**：${appState.market || 'TWSE/TPEx'}`,
-                `- **最新交易日期**：${latestBar.fullDate}${latestBar.isIntraday ? `（盤中即時 ${appState.intradayTimeLabel}）` : '（日K收盤）'}`,
-                `- **轉折波計算基準均線**：${appState.maPeriod}MA`,
-                `- **資料來源**：100% 真實台股歷史日K與盤中報價（含完整暖身期計算之均線與 KD(9)）`,
-                ``,
-                `## 一、 客觀均線轉折波高低點紀錄（基準：${appState.maPeriod}MA）`,
-                ...(pivotSummaryLines.length > 0 ? pivotSummaryLines : ['- 目前區間尚無均線穿越轉折點']),
-                ``,
-                `## 二、 近 1 個月每日真實交易與技術指標總表（共 ${recentBars.length} 個交易日）`,
-                ``,
-                `| 交易日期 | 開盤 | 最高 | 最低 | 收盤 | 漲跌 (漲跌幅) | ${volHeader} | 5MA | 10MA | 20MA | 60MA | K(9) | D(9) |`,
-                `| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |`
-            ];
-
-            const rows = recentBars.map((b, i) => {
-                const absIdx = startIdx + i;
-                const prevClose = absIdx > 0 ? appState.fullData[absIdx - 1].close : b.open;
-                const diff = b.close - prevClose;
-                const pct = prevClose > 0 ? (diff / prevClose) * 100 : 0;
-                const sign = diff > 0 ? '+' : '';
-                const chgText = `${sign}${formatPrice(diff)} (${sign}${pct.toFixed(2)}%)`;
-                const volText = appState.isIndex
-                    ? (b.volume > 0 ? (b.volume / 100000000).toFixed(1) : '--')
-                    : (b.volume > 0 ? Math.round(b.volume / 1000).toLocaleString('en-US') : '--');
-                const dateLabel = b.isIntraday ? `${b.fullDate}(盤中)` : b.fullDate;
-                const k9Text = b.k9 != null ? b.k9.toFixed(2) : '--';
-                const d9Text = b.d9 != null ? b.d9.toFixed(2) : '--';
-                return `| ${dateLabel} | ${formatPrice(b.open)} | ${formatPrice(b.high)} | ${formatPrice(b.low)} | ${formatPrice(b.close)} | ${chgText} | ${volText} | ${formatPrice(b.ma5)} | ${formatPrice(b.ma10)} | ${formatPrice(b.ma20)} | ${formatPrice(b.ma60)} | ${k9Text} | ${d9Text} |`;
-            });
-
-            const mdContent = [...headerLines, ...rows].join('\n');
-            const safeCode = (appState.currentCode || 'TW').replace(/[^a-zA-Z0-9_-]/g, '');
-            const safeName = (appState.displayName || '台股').replace(/[\\/:*?"<>|\s]/g, '');
-            const shareTitle = `${safeCode}_${safeName}_${latestBar.fullDate}_技術分析數據`;
-
-            return { shareTitle, mdContent, titleLabel };
-        }
-
-        function copyTextFallback(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed';
-            ta.style.top = '16px';
-            ta.style.left = '16px';
-            ta.style.width = '1px';
-            ta.style.height = '1px';
-            ta.style.opacity = '0.01';
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            ta.setSelectionRange(0, text.length);
-            let ok = false;
-            try {
-                ok = Boolean(document.execCommand('copy'));
-            } catch (_) {
-                ok = false;
-            }
-            document.body.removeChild(ta);
-            return ok;
-        }
-
-        function selectAllManualTextarea() {
-            const ta = document.getElementById('manualCopyTextarea');
-            if (!ta) return;
-            ta.focus();
-            ta.select();
-            ta.setSelectionRange(0, ta.value.length);
-            if (copyTextFallback(ta.value)) {
-                showToast('✅ 已複製全部 Markdown 數據，可直接貼給 Gemini！');
-            }
-        }
-
-        function openManualCopyModal(text) {
-            const modal = document.getElementById('manualCopyModal');
-            const ta = document.getElementById('manualCopyTextarea');
-            ta.value = text;
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                selectAllManualTextarea();
-            }, 60);
-        }
-
-        function exportGeminiMarkdownFile() {
-            if (!appState.fullData || appState.fullData.length === 0) {
-                showToast('請先輸入股名/代號或點選快捷查詢後再分享數據');
-                return;
-            }
-
-            const { shareTitle, mdContent, titleLabel } = buildGeminiMarkdownPayload();
-
-            let syncCopied = copyTextFallback(mdContent);
-            if (!syncCopied && navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(mdContent).catch(() => {});
-            }
-
-            if (typeof navigator.share === 'function') {
-                navigator.share({
-                    title: shareTitle,
-                    text: mdContent
-                }).then(() => {
-                    showToast(`✅ 已透過系統分享「${titleLabel}」技術分析數據！`);
-                }).catch((err) => {
-                    if (err && err.name === 'AbortError') {
-                        if (syncCopied) {
-                            showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
-                        }
-                        return;
-                    }
-                    if (syncCopied) {
-                        showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
-                    } else {
-                        openManualCopyModal(mdContent);
-                    }
-                });
-                return;
-            }
-
-            if (syncCopied) {
-                showToast(`✅ 已複製「${titleLabel}」Markdown 技術數據，可直接貼給 Gemini！`);
-            } else {
-                openManualCopyModal(mdContent);
-            }
-        }
-
-        // 即時輸入聯想選單邏輯
-        const stockInput = document.getElementById('stockInput');
-        const clearInputBtn = document.getElementById('clearInputBtn');
-        const autocompleteDropdown = document.getElementById('autocompleteDropdown');
-
-        stockInput.addEventListener('input', async () => {
-            const q = stockInput.value.trim();
-            clearInputBtn.classList.toggle('hidden', q.length === 0);
-
-            if (!q) {
-                autocompleteDropdown.classList.add('hidden');
-                return;
-            }
-
-            if (!stockDirectoryLoaded) {
-                ensureTaiwanStockDirectory();
-            }
-
-            const upper = q.toUpperCase();
-            const matches = allTaiwanStocksList.filter(item =>
-                item.code.includes(upper) ||
-                item.name.includes(q) ||
-                (item.aliases && item.aliases.some(a => a.toUpperCase().includes(upper)))
-            ).slice(0, 12);
-
-            if (matches.length === 0) {
-                autocompleteDropdown.classList.add('hidden');
-                return;
-            }
-
-            autocompleteDropdown.innerHTML = matches.map(m => `
-                <button type="button" class="ac-item w-full px-3.5 py-2.5 text-left hover:bg-slate-700 flex items-center justify-between text-xs text-white transition" data-code="${m.code}">
-                    <span class="font-bold">${m.code === '^TWII' ? '加權指數 (TAIEX)' : `${m.code} ${m.name}`}</span>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-300">${m.market}</span>
-                </button>
-            `).join('');
-            autocompleteDropdown.classList.remove('hidden');
-
-            autocompleteDropdown.querySelectorAll('.ac-item').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    loadStock(btn.dataset.code);
-                });
-            });
+      });
+
+      let maFontSize = 10;
+      let gap = 7;
+      ctx.font = `bold ${maFontSize}px sans-serif`;
+      let totalMaW = maItems.reduce((acc, it) => acc + ctx.measureText(it.text).width, 0) + gap * (maItems.length - 1);
+      while (totalMaW > width - 14 && maFontSize > 7.5) {
+        maFontSize -= 0.5;
+        gap = Math.max(3, gap - 1);
+        ctx.font = `bold ${maFontSize}px sans-serif`;
+        totalMaW = maItems.reduce((acc, it) => acc + ctx.measureText(it.text).width, 0) + gap * (maItems.length - 1);
+      }
+      let cursorX = padL + 2;
+      ctx.textAlign = 'left';
+      maItems.forEach(it => {
+        ctx.fillStyle = it.color;
+        ctx.fillText(it.text, cursorX, 15);
+        cursorX += ctx.measureText(it.text).width + gap;
+      });
+
+      // 左上角顯示日數徽章
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      const badgeText = `顯示 ${count} 日`;
+      ctx.font = 'bold 10px sans-serif';
+      const bw = ctx.measureText(badgeText).width + 12;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(padL + 2, kTop + 2, bw, 17, 6) : ctx.rect(padL + 2, kTop + 2, bw, 17);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(badgeText, padL + 8, kTop + 13.5);
+
+      // 疊加均線
+      const maColors = { 5: '#f59e0b', 10: '#0284c7', 20: '#9333ea', 60: '#0f766e' };
+      [5, 10, 20, 60].forEach(p => {
+        if (!appState.showMA[p]) return;
+        ctx.strokeStyle = maColors[p];
+        ctx.lineWidth = p === appState.baseMA ? 1.8 : 1.3;
+        ctx.setLineDash(p === 20 ? [4, 3] : []);
+        ctx.beginPath();
+        let started = false;
+        visible.forEach((b, i) => {
+          const val = b['ma' + p];
+          if (val == null) return;
+          const x = getX(i), y = getY(val);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
         });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
 
-        clearInputBtn.addEventListener('click', () => {
-            stockInput.value = '';
-            clearInputBtn.classList.add('hidden');
-            autocompleteDropdown.classList.add('hidden');
-            stockInput.focus();
+      // K線蠟燭
+      const bodyW = Math.max(2, Math.min(11, stepX * 0.66));
+      visible.forEach((b, i) => {
+        const x = getX(i);
+        const isUp = b.close >= b.open;
+        const color = isUp ? '#dc2626' : '#059669';
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, getY(b.high));
+        ctx.lineTo(x, getY(b.low));
+        ctx.stroke();
+
+        const yO = getY(b.open), yC = getY(b.close);
+        const top = Math.min(yO, yC);
+        const h = Math.max(1.5, Math.abs(yC - yO));
+        ctx.fillRect(x - bodyW / 2, top, bodyW, h);
+      });
+
+      // 轉折波折線（已確認實線，最後一條進行中暫時線以虛線表示）
+      const pivots = appState.pivots || [];
+      for (let i = 0; i < pivots.length - 1; i++) {
+        const p1 = pivots[i];
+        const p2 = pivots[i + 1];
+        if (p2.idx < startIdx || p1.idx > endIdx) continue;
+        const x1 = getX(p1.idx - startIdx), y1 = getY(p1.price);
+        const x2 = getX(p2.idx - startIdx), y2 = getY(p2.price);
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 2;
+        ctx.setLineDash(p2.isProvisional ? [5, 4] : []);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // 轉折波 H / L 端點標籤
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'center';
+      pivots.forEach(p => {
+        if (p.idx < startIdx || p.idx > endIdx) return;
+        const x = getX(p.idx - startIdx);
+        const y = getY(p.price);
+        ctx.fillStyle = p.type === 'H' ? '#dc2626' : '#059669';
+        ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+
+        const txt = `${p.label}${p.isProvisional ? '(暫)' : ''} ${formatPrice(p.price)}`;
+        const tw = ctx.measureText(txt).width + 8;
+        const ly = p.type === 'H' ? y - 19 : y + 5;
+        const lx = Math.max(padL, Math.min(width - padR - tw, x - tw / 2));
+        ctx.fillStyle = p.type === 'H' ? '#fee2e2' : '#d1fae5';
+        ctx.strokeStyle = p.type === 'H' ? '#ef4444' : '#10b981';
+        ctx.lineWidth = 1;
+        ctx.setLineDash(p.isProvisional ? [3, 2] : []);
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(lx, ly, tw, 14, 4) : ctx.rect(lx, ly, tw, 14);
+        ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = p.type === 'H' ? '#991b1b' : '#065f46';
+        ctx.fillText(txt, lx + tw / 2, ly + 10);
+      });
+
+      // === 成交量副圖 ===
+      let maxVol = 1;
+      visible.forEach(b => {
+        if ((b.volume || 0) > maxVol) maxVol = b.volume;
+        if ((b.vma5 || 0) > maxVol) maxVol = b.vma5;
+        if ((b.vma10 || 0) > maxVol) maxVol = b.vma10;
+      });
+      const getVY = (v) => vBottom - ((v || 0) / maxVol) * vH;
+
+      // 成交量上方標題與數值
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(`量(張) ${formatVolLots(inspBar.volume)}`, padL + 2, vTop - 7);
+      ctx.fillStyle = '#d97706';
+      ctx.fillText(`5均 ${inspBar.vma5 != null ? formatVolLots(inspBar.vma5) : '--'}`, padL + 92, vTop - 7);
+      ctx.fillStyle = '#0284c7';
+      ctx.fillText(`10均 ${inspBar.vma10 != null ? formatVolLots(inspBar.vma10) : '--'}`, padL + 165, vTop - 7);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, vTop); ctx.lineTo(width - padR, vTop); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, vBottom); ctx.lineTo(width - padR, vBottom); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9.5px sans-serif';
+      ctx.fillText(formatVolLots(maxVol), width - padR + 4, vTop + 6);
+      ctx.fillText(formatVolLots(maxVol / 2), width - padR + 4, (vTop + vBottom) / 2 + 3);
+
+      visible.forEach((b, i) => {
+        const x = getX(i);
+        const isUp = b.close >= b.open;
+        ctx.fillStyle = isUp ? 'rgba(220,38,38,0.68)' : 'rgba(5,150,105,0.68)';
+        const y = getVY(b.volume);
+        ctx.fillRect(x - bodyW / 2, y, bodyW, vBottom - y);
+      });
+
+      // 5日均量線 & 10日均量線
+      const drawVolMA = (key, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        let st = false;
+        visible.forEach((b, i) => {
+          if (b[key] == null) return;
+          const x = getX(i), y = getVY(b[key]);
+          if (!st) { ctx.moveTo(x, y); st = true; } else ctx.lineTo(x, y);
         });
+        ctx.stroke();
+      };
+      drawVolMA('vma5', '#d97706');
+      drawVolMA('vma10', '#0284c7');
 
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('#searchForm') && !e.target.closest('#autocompleteDropdown')) {
-                autocompleteDropdown.classList.add('hidden');
-            }
+      // === KD(9,3,3) 副圖 ===
+      const getKDY = (val) => kdBottom - (Math.max(0, Math.min(100, val)) / 100) * kdH;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#334155';
+      ctx.fillText('KD(9,3,3)', padL + 2, kdTop - 7);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText(`K ${inspBar.k != null ? inspBar.k.toFixed(1) : '--'}`, padL + 60, kdTop - 7);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText(`D ${inspBar.d != null ? inspBar.d.toFixed(1) : '--'}`, padL + 112, kdTop - 7);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.setLineDash([3, 3]);
+      ctx.font = '9px sans-serif';
+      ctx.fillStyle = '#64748b';
+      [20, 50, 80].forEach(lvl => {
+        const y = getKDY(lvl);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+        ctx.fillText(String(lvl), width - padR + 4, y + 3);
+      });
+      ctx.setLineDash([]);
+
+      const drawKDLine = (key, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        visible.forEach((b, i) => {
+          const x = getX(i), y = getKDY(b[key]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
+        ctx.stroke();
+      };
+      drawKDLine('k', '#dc2626');
+      drawKDLine('d', '#2563eb');
 
-        document.getElementById('searchForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            loadStock(stockInput.value);
-        });
+      // 底部日期刻度
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9.5px sans-serif';
+      ctx.textAlign = 'center';
+      const labelStep = Math.max(1, Math.floor(count / 5));
+      for (let i = 0; i < count; i += labelStep) {
+        const x = getX(i);
+        ctx.fillText(visible[i].date.slice(5).replace('-', '/'), x, height - 6);
+      }
 
-        document.getElementById('refreshQuoteBtn').addEventListener('click', () => {
-            refreshIntradayOnly(true);
-        });
+      // 貫穿三圖的十字查價線
+      if (appState.isScrubbing || appState.inspectIndex === inspectIdx) {
+        const cx = getX(inspectIdx - startIdx);
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, kTop);
+        ctx.lineTo(cx, kdBottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
 
-        document.getElementById('copyMonthDataBtn').addEventListener('click', exportGeminiMarkdownFile);
-
-        document.querySelectorAll('.quick-stock-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                loadStock(btn.dataset.code);
-            });
-        });
-
-        document.querySelectorAll('.ma-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.ma-btn').forEach(b => {
-                    b.className = 'ma-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition';
-                });
-                btn.className = 'ma-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
-                appState.maPeriod = Number(btn.dataset.ma);
-                recalculateAndRender();
-            });
-        });
-
-        document.querySelectorAll('.overlay-ma-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const p = Number(btn.dataset.oma);
-                if (appState.overlayMas.has(p)) {
-                    appState.overlayMas.delete(p);
-                    btn.classList.remove('active', 'bg-slate-900', 'text-white', 'border-slate-900', 'shadow-xs', 'font-extrabold');
-                    btn.classList.add('bg-white', 'text-slate-500', 'border-slate-200', 'font-bold');
-                } else {
-                    appState.overlayMas.add(p);
-                    btn.classList.remove('bg-white', 'text-slate-500', 'border-slate-200', 'font-bold');
-                    btn.classList.add('active', 'bg-slate-900', 'text-white', 'border-slate-900', 'shadow-xs', 'font-extrabold');
-                }
-                drawChart();
-            });
-        });
-
-        document.querySelectorAll('.range-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.range-btn').forEach(b => {
-                    b.className = 'range-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-500 hover:text-slate-800 transition';
-                });
-                btn.className = 'range-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
-
-                if (!appState.fullData || appState.fullData.length === 0) return;
-                const days = Number(btn.dataset.days);
-                appState.visibleEndIdx = appState.fullData.length;
-                appState.visibleStartIdx = Math.max(0, appState.fullData.length - days);
-                updateTopQuoteCard();
-                drawChart();
-            });
-        });
-
-        document.getElementById('toggleCustomDateBtn').addEventListener('click', () => {
-            const panel = document.getElementById('customDatePanel');
-            panel.classList.toggle('hidden');
-            if (!panel.classList.contains('hidden') && appState.fullData.length > 0) {
-                const sBar = appState.fullData[appState.visibleStartIdx];
-                const eBar = appState.fullData[appState.visibleEndIdx - 1];
-                if (sBar) document.getElementById('startDateInput').value = sBar.fullDate;
-                if (eBar) document.getElementById('endDateInput').value = eBar.fullDate;
-            }
-        });
-
-        document.getElementById('applyCustomDateBtn').addEventListener('click', () => {
-            if (!appState.fullData || appState.fullData.length === 0) {
-                showToast('請先查詢標的後再套用自訂區間');
-                return;
-            }
-            const sVal = document.getElementById('startDateInput').value;
-            const eVal = document.getElementById('endDateInput').value;
-            if (!sVal || !eVal || sVal > eVal) {
-                showToast('請選擇正確的起訖日期（起始日不可晚於結束日）');
-                return;
-            }
-            const sIdx = appState.fullData.findIndex(b => b.fullDate >= sVal);
-            let eIdx = appState.fullData.length;
-            for (let i = appState.fullData.length - 1; i >= 0; i--) {
-                if (appState.fullData[i].fullDate <= eVal) {
-                    eIdx = i + 1;
-                    break;
-                }
-            }
-            if (sIdx === -1 || sIdx >= eIdx) {
-                showToast('所選日期區間內無交易資料');
-                return;
-            }
-            appState.visibleStartIdx = sIdx;
-            appState.visibleEndIdx = eIdx;
-            updateTopQuoteCard();
-            drawChart();
-        });
-
-        document.getElementById('resetZoomBtn').addEventListener('click', () => {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            const activeRangeBtn = document.querySelector('.range-btn.bg-white');
-            const days = activeRangeBtn ? Number(activeRangeBtn.dataset.days) : 22;
-            appState.visibleEndIdx = appState.fullData.length;
-            appState.visibleStartIdx = Math.max(0, appState.fullData.length - days);
-            appState.crosshairIdx = null;
-            updateTopQuoteCard();
-            updateInspectorBar(appState.fullData.length - 1);
-            drawChart();
-        });
-
-        /**
-         * ============================================================================
-         * 7. 畫布滑鼠與手機觸控互動（單指查價、雙指縮放，三圖同步）
-         * ============================================================================
-         */
-        const klineCanvas = document.getElementById('klineCanvas');
-
-        function getBarIndexFromClientX(clientX) {
-            const rect = klineCanvas.getBoundingClientRect();
-            const padLeft = 10;
-            const padRight = 56;
-            const plotW = rect.width - padLeft - padRight;
-            const relX = Math.max(0, Math.min(plotW, clientX - rect.left - padLeft));
-            const count = appState.visibleEndIdx - appState.visibleStartIdx;
-            if (count <= 0) return 0;
-            const localIdx = Math.min(count - 1, Math.floor((relX / plotW) * count));
-            return appState.visibleStartIdx + localIdx;
+    // =========================================================================
+    // 7. 互動控制（長按 0.3 秒才啟動查價、雙指縮放、切換短中長線同步均線）
+    // =========================================================================
+    function setBaseMA(period) {
+      appState.baseMA = period;
+      [5, 10, 20].forEach(p => {
+        const btn = document.getElementById('baseBtn' + p);
+        if (p === period) {
+          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight';
+        } else {
+          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition leading-tight';
         }
+      });
+      // 切換短、中、長線時，預設只顯示對應均線
+      appState.showMA = { 5: period === 5, 10: period === 10, 20: period === 20, 60: false };
+      updateMAButtonStyles();
+      recalculateAndRender();
+    }
 
-        klineCanvas.addEventListener('mousemove', (e) => {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            const idx = getBarIndexFromClientX(e.clientX);
-            appState.crosshairIdx = idx;
-            updateInspectorBar(idx);
-            drawChart();
-        });
+    function toggleMA(period) {
+      appState.showMA[period] = !appState.showMA[period];
+      updateMAButtonStyles();
+      drawChart();
+    }
 
-        klineCanvas.addEventListener('mouseleave', () => {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            appState.crosshairIdx = null;
-            updateInspectorBar(appState.fullData.length - 1);
-            drawChart();
-        });
+    function updateMAButtonStyles() {
+      const styles = {
+        5: { on: 'border-slate-900 bg-slate-900 text-amber-300', off: 'border-slate-200 bg-white text-amber-600' },
+        10: { on: 'border-slate-900 bg-slate-900 text-sky-300', off: 'border-slate-200 bg-white text-sky-600' },
+        20: { on: 'border-slate-900 bg-slate-900 text-purple-300', off: 'border-slate-200 bg-white text-purple-600' },
+        60: { on: 'border-slate-900 bg-slate-900 text-teal-300', off: 'border-slate-200 bg-white text-teal-700' }
+      };
+      [5, 10, 20, 60].forEach(p => {
+        const btn = document.getElementById('toggleMA' + p);
+        if (!btn) return;
+        btn.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 transition ${appState.showMA[p] ? styles[p].on : styles[p].off}`;
+      });
+    }
 
-        klineCanvas.addEventListener('wheel', (e) => {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            e.preventDefault();
-            const span = appState.visibleEndIdx - appState.visibleStartIdx;
-            const delta = e.deltaY > 0 ? Math.ceil(span * 0.12) : -Math.ceil(span * 0.12);
-            const newSpan = Math.max(10, Math.min(appState.fullData.length, span + delta));
-            const newStart = Math.max(0, appState.visibleEndIdx - newSpan);
-            appState.visibleStartIdx = newStart;
-            updateTopQuoteCard();
-            drawChart();
-        }, { passive: false });
+    function setRange(days) {
+      appState.rangeDays = days;
+      [22, 44, 66, 130, 250].forEach(d => {
+        const btn = document.getElementById('rangeBtn' + d);
+        if (!btn) return;
+        btn.className = d === days
+          ? 'flex-1 py-1.5 rounded-xl bg-slate-100 text-slate-900 font-extrabold transition'
+          : 'flex-1 py-1.5 rounded-xl text-slate-500 transition';
+      });
+      if (appState.fullData.length > 0) {
+        appState.viewEnd = appState.fullData.length - 1;
+        appState.viewStart = Math.max(0, appState.fullData.length - days);
+        updateTopQuoteCard(appState.inspectIndex);
+        drawChart();
+      }
+    }
 
-        klineCanvas.addEventListener('touchstart', (e) => {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            if (e.touches.length === 1) {
-                const idx = getBarIndexFromClientX(e.touches[0].clientX);
-                appState.crosshairIdx = idx;
-                updateInspectorBar(idx);
-                drawChart();
-            } else if (e.touches.length === 2) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                appState.pinchStartDist = Math.hypot(dx, dy);
-                appState.pinchStartSpan = appState.visibleEndIdx - appState.visibleStartIdx;
-            }
-        }, { passive: true });
+    function toggleManualRange() {
+      document.getElementById('manualRangeBox').classList.toggle('hidden');
+    }
 
-        klineCanvas.addEventListener('touchmove', (e) => {
-            if (!appState.fullData || appState.fullData.length === 0) return;
-            if (e.touches.length === 1) {
-                const idx = getBarIndexFromClientX(e.touches[0].clientX);
-                appState.crosshairIdx = idx;
-                updateInspectorBar(idx);
-                drawChart();
-            } else if (e.touches.length === 2 && appState.pinchStartDist) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                const dist = Math.hypot(dx, dy);
-                if (dist > 10) {
-                    const scale = appState.pinchStartDist / dist;
-                    const newSpan = Math.max(10, Math.min(appState.fullData.length, Math.round(appState.pinchStartSpan * scale)));
-                    appState.visibleStartIdx = Math.max(0, appState.visibleEndIdx - newSpan);
-                    updateTopQuoteCard();
-                    drawChart();
-                }
-            }
-        }, { passive: true });
+    function applyManualRange() {
+      const s = document.getElementById('manualStart').value;
+      const e = document.getElementById('manualEnd').value;
+      if (!s || !e || appState.fullData.length === 0) return;
+      let si = appState.fullData.findIndex(b => b.date >= s);
+      let ei = -1;
+      for (let i = appState.fullData.length - 1; i >= 0; i--) {
+        if (appState.fullData[i].date <= e) { ei = i; break; }
+      }
+      if (si < 0) si = 0;
+      if (ei < si) ei = appState.fullData.length - 1;
+      appState.viewStart = si;
+      appState.viewEnd = ei;
+      drawChart();
+    }
 
-        klineCanvas.addEventListener('touchend', () => {
-            appState.pinchStartDist = null;
-        });
+    function selectShortcut(code, label) {
+      loadStock(code, true);
+    }
 
-        window.addEventListener('resize', () => {
-            drawChart();
-        });
+    function handleSearchSubmit() {
+      const val = document.getElementById('stockInput').value;
+      document.getElementById('suggestDropdown').classList.add('hidden');
+      loadStock(val, false);
+    }
 
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
-            });
+    function refreshCurrentStock() {
+      if (appState.currentCode) loadStock(appState.currentCode, true);
+      else showToast('請先輸入股名/代號或點選上方快捷鍵');
+    }
+
+    function clearSearchInput() {
+      const input = document.getElementById('stockInput');
+      input.value = '';
+      document.getElementById('clearInputBtn').classList.add('hidden');
+      document.getElementById('suggestDropdown').classList.add('hidden');
+      input.focus();
+    }
+
+    // 聯想搜尋
+    const inputEl = document.getElementById('stockInput');
+    inputEl.addEventListener('input', () => {
+      const q = inputEl.value.trim();
+      document.getElementById('clearInputBtn').classList.toggle('hidden', !q);
+      const dd = document.getElementById('suggestDropdown');
+      if (!q) { dd.classList.add('hidden'); return; }
+      const matches = allStocksList.filter(s => s.code.startsWith(q) || s.name.includes(q)).slice(0, 8);
+      if (matches.length === 0) { dd.classList.add('hidden'); return; }
+      dd.innerHTML = matches.map(s => `
+        <button onclick="document.getElementById('suggestDropdown').classList.add('hidden'); loadStock('${s.code}', false);"
+          class="w-full text-left px-3.5 py-2.5 text-xs text-slate-100 hover:bg-slate-800 border-b border-slate-800 last:border-0 flex items-center justify-between">
+          <span class="font-bold">${s.code} ${s.name}</span>
+          <span class="text-[10px] text-slate-400">${s.market}</span>
+        </button>
+      `).join('');
+      dd.classList.remove('hidden');
+    });
+
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSearchSubmit();
+    });
+
+    // 圖表手勢：長按 0.3 秒才啟動查價 + 雙指縮放
+    const chartCanvas = document.getElementById('stockChart');
+    let touchStartX = 0, touchStartY = 0, pinchDist = 0;
+
+    function updateInspectFromClientX(clientX) {
+      if (!appState.fullData.length) return;
+      const rect = chartCanvas.getBoundingClientRect();
+      const relX = clientX - rect.left - 8;
+      const plotW = rect.width - 62;
+      const count = appState.viewEnd - appState.viewStart + 1;
+      const idxOffset = Math.max(0, Math.min(count - 1, Math.floor((relX / plotW) * count)));
+      const newIdx = appState.viewStart + idxOffset;
+      if (newIdx !== appState.inspectIndex) {
+        appState.inspectIndex = newIdx;
+        updateTopQuoteCard(newIdx);
+        drawChart();
+      }
+    }
+
+    chartCanvas.addEventListener('touchstart', (e) => {
+      if (!appState.fullData.length) return;
+      if (e.touches.length === 2) {
+        clearTimeout(appState.longPressTimer);
+        appState.isScrubbing = false;
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        return;
+      }
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        clearTimeout(appState.longPressTimer);
+        appState.longPressTimer = setTimeout(() => {
+          appState.isScrubbing = true;
+          if (navigator.vibrate) navigator.vibrate(15);
+          updateInspectFromClientX(touchStartX);
+        }, 300);
+      }
+    }, { passive: true });
+
+    chartCanvas.addEventListener('touchmove', (e) => {
+      if (!appState.fullData.length) return;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (pinchDist > 0) {
+          const curLen = appState.viewEnd - appState.viewStart + 1;
+          const factor = pinchDist / dist;
+          const nextLen = Math.max(12, Math.min(appState.fullData.length, Math.round(curLen * factor)));
+          appState.viewStart = Math.max(0, appState.viewEnd - nextLen + 1);
+          drawChart();
         }
-    </script>
+        pinchDist = dist;
+        return;
+      }
+      if (!appState.isScrubbing) {
+        const dx = Math.abs(e.touches[0].clientX - touchStartX);
+        const dy = Math.abs(e.touches[0].clientY - touchStartY);
+        if (dx > 8 || dy > 8) clearTimeout(appState.longPressTimer);
+        return;
+      }
+      e.preventDefault();
+      updateInspectFromClientX(e.touches[0].clientX);
+    }, { passive: false });
+
+    chartCanvas.addEventListener('touchend', () => {
+      clearTimeout(appState.longPressTimer);
+      appState.isScrubbing = false;
+      pinchDist = 0;
+    });
+
+    // 電腦滾輪縮放
+    chartCanvas.addEventListener('wheel', (e) => {
+      if (!appState.fullData.length) return;
+      e.preventDefault();
+      const curLen = appState.viewEnd - appState.viewStart + 1;
+      const nextLen = Math.max(12, Math.min(appState.fullData.length, curLen + (e.deltaY > 0 ? 6 : -6)));
+      appState.viewStart = Math.max(0, appState.viewEnd - nextLen + 1);
+      drawChart();
+    }, { passive: false });
+
+    // =========================================================================
+    // 8. 一鍵分享 / 匯出近 1 個月 Markdown 數據給 Gemini
+    // =========================================================================
+    function buildGeminiMarkdown() {
+      const bars = appState.fullData;
+      const count = Math.min(22, bars.length);
+      const startIdx = bars.length - count;
+      const recent = bars.slice(startIdx);
+      let md = `### ${appState.displayName} 近 1 個月（${recent[0].date} ~ ${recent[recent.length - 1].date}）真實數據\n\n`;
+      md += `| 交易日期 | 開盤 | 最高 | 最低 | 收盤 | 漲跌 (漲跌幅) | 成交量(張) | 5MA | 10MA | 20MA | 60MA | K(9) | D(9) |\n`;
+      md += `| ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |\n`;
+      recent.forEach((b, i) => {
+        const globalIdx = startIdx + i;
+        const prev = globalIdx > 0 ? bars[globalIdx - 1] : b;
+        const diff = b.close - prev.close;
+        const pct = prev.close > 0 ? (diff / prev.close) * 100 : 0;
+        const volLots = Math.round((b.volume || 0) / 1000).toLocaleString('en-US');
+        md += `| **${b.date.slice(5).replace('-', '/')}** | ${formatPrice(b.open)} | ${formatPrice(b.high)} | ${formatPrice(b.low)} | ${formatPrice(b.close)} | ${diff > 0 ? '+' : ''}${formatPrice(diff)} (${diff > 0 ? '+' : ''}${pct.toFixed(2)}%) | ${volLots} | ${b.ma5 != null ? formatPrice(b.ma5) : '--'} | ${b.ma10 != null ? formatPrice(b.ma10) : '--'} | ${b.ma20 != null ? formatPrice(b.ma20) : '--'} | ${b.ma60 != null ? formatPrice(b.ma60) : '--'} | ${b.k != null ? b.k.toFixed(2) : '--'} | ${b.d != null ? b.d.toFixed(2) : '--'} |\n`;
+      });
+      return md;
+    }
+
+    function openManualCopyModal(text) {
+      const modal = document.getElementById('manualCopyModal');
+      const ta = document.getElementById('manualCopyTextarea');
+      ta.value = text;
+      modal.classList.remove('hidden');
+      setTimeout(() => { ta.focus(); ta.select(); }, 80);
+    }
+
+    function closeManualCopyModal() {
+      document.getElementById('manualCopyModal').classList.add('hidden');
+    }
+
+    function exportGeminiMarkdownFile() {
+      if (!appState.fullData || appState.fullData.length === 0) {
+        showToast('請先輸入股名/代號或點選快捷查詢後再分享數據');
+        return;
+      }
+      const mdContent = buildGeminiMarkdown();
+      if (navigator.share) {
+        try {
+          navigator.share({ title: `${appState.displayName} 技術分析數據`, text: mdContent }).catch(() => {});
+        } catch (e) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(mdContent).then(() => {
+          showToast(`✅ 已複製「${appState.displayName}」Markdown 技術數據，可直接貼給 Gemini！`);
+        }).catch(() => openManualCopyModal(mdContent));
+      } else {
+        openManualCopyModal(mdContent);
+      }
+    }
+
+    // 啟動初始化（首次開啟保持待機空白狀態）
+    renderQuickShortcuts();
+    updateMAButtonStyles();
+    drawChart();
+    fetchAllTaiwanStockList();
+    window.addEventListener('resize', drawChart);
+  </script>
 </body>
 </html>
