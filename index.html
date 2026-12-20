@@ -847,12 +847,12 @@
       const activeMAPeriods = getActiveMAPeriods();
       const biasPeriods = activeMAPeriods.length > 0 ? activeMAPeriods : [appState.baseMA];
 
-      // 預先計算乖離率膠囊並決定換行與高度
+      // 預先計算乖離率膠囊並決定換行與高度（外框與底色依均線色系區分，文字依正價差紅／負價差綠顯示）
       const maThemeMap = {
-        5:  { text: '#b45309', border: '#d97706', bg: 'rgba(254, 243, 199, 0.85)', bgWarn: '#fde68a' },
-        10: { text: '#0369a1', border: '#0284c7', bg: 'rgba(224, 242, 254, 0.85)', bgWarn: '#bae6fd' },
-        20: { text: '#6b21a8', border: '#7e22ce', bg: 'rgba(243, 232, 255, 0.85)', bgWarn: '#e9d5ff' },
-        60: { text: '#115e59', border: '#0f766e', bg: 'rgba(204, 251, 241, 0.85)', bgWarn: '#99f6e4' }
+        5:  { border: '#d97706', bg: 'rgba(254, 243, 199, 0.85)', bgWarn: '#fde68a' },
+        10: { border: '#0284c7', bg: 'rgba(224, 242, 254, 0.85)', bgWarn: '#bae6fd' },
+        20: { border: '#7e22ce', bg: 'rgba(243, 232, 255, 0.85)', bgWarn: '#e9d5ff' },
+        60: { border: '#0f766e', bg: 'rgba(204, 251, 241, 0.85)', bgWarn: '#99f6e4' }
       };
 
       const biasPills = [];
@@ -870,6 +870,7 @@
         biasPills.push({
           p,
           text,
+          isPos,
           isWarn,
           theme: maThemeMap[p] || maThemeMap[5],
           w: ctx.measureText(text).width + 9
@@ -977,7 +978,7 @@
         cursorX += ctx.measureText(it.text).width + gap;
       });
 
-      // 繪製所有啟用的乖離率膠囊（同色系配色，自動換行不截斷）
+      // 繪製所有啟用的乖離率膠囊（外框底色保持均線同色系，文字正價差紅／負價差綠）
       ctx.font = 'bold 9.2px sans-serif';
       biasPills.forEach(pill => {
         ctx.fillStyle = pill.isWarn ? pill.theme.bgWarn : pill.theme.bg;
@@ -987,7 +988,7 @@
         ctx.roundRect ? ctx.roundRect(pill.x, pill.y, pill.w, pillH, 5) : ctx.rect(pill.x, pill.y, pill.w, pillH);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = pill.theme.text;
+        ctx.fillStyle = pill.isPos ? '#dc2626' : '#059669';
         ctx.fillText(pill.text, pill.x + 4.5, pill.y + 11);
       });
 
@@ -1033,13 +1034,13 @@
         drawChannelLine(1 - factor, 'rgba(5, 150, 105, 0.72)', `-${appState.maChannelPct}%下軌`);
       }
 
-      // 疊加均線
+      // 疊加均線（全部改為實線顯示）
       const maColors = { 5: '#f59e0b', 10: '#0284c7', 20: '#9333ea', 60: '#0f766e' };
       [5, 10, 20, 60].forEach(p => {
         if (!appState.showMA[p]) return;
         ctx.strokeStyle = maColors[p];
         ctx.lineWidth = p === appState.baseMA ? 1.8 : 1.3;
-        ctx.setLineDash(p === 20 ? [4, 3] : []);
+        ctx.setLineDash([]);
         ctx.beginPath();
         let started = false;
         visible.forEach((b, i) => {
