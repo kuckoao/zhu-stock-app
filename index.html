@@ -140,46 +140,31 @@
       </div>
     </section>
 
-    <!-- 轉折波基準切換（短線5MA / 中線10MA / 長線20MA） -->
-    <section class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-2xl shadow-sm border border-slate-200/80">
-      <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-0.5 flex-1">
-        <button onclick="setBaseMA(5)" id="baseBtn5" class="flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight">5MA 短線</button>
-        <button onclick="setBaseMA(10)" id="baseBtn10" class="flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition leading-tight">10MA 中線</button>
-        <button onclick="setBaseMA(20)" id="baseBtn20" class="flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition leading-tight">20MA 長線</button>
+    <!-- 轉折波基準切換（短線5MA / 中線10MA / 長線20MA）＋ 顯示模式循環切換按鈕 -->
+    <section class="flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-2xl shadow-sm border border-slate-200/80">
+      <span class="text-[11px] font-bold text-slate-500 shrink-0 whitespace-nowrap">轉折波：</span>
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-1 flex-1 min-w-0">
+        <button onclick="setBaseMA(5)" id="baseBtn5" class="flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight whitespace-nowrap">5MA短線</button>
+        <button onclick="setBaseMA(10)" id="baseBtn10" class="flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap">10MA中線</button>
+        <button onclick="setBaseMA(20)" id="baseBtn20" class="flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap">20MA長線</button>
       </div>
-      <div class="flex items-center gap-2 text-[10px] font-bold text-slate-600 shrink-0 pr-1">
-        <span class="flex items-center gap-1"><i class="w-2 h-2 bg-red-600 inline-block rounded-[1px]"></i>紅K漲</span>
-        <span class="flex items-center gap-1"><i class="w-2 h-2 bg-emerald-600 inline-block rounded-[1px]"></i>綠K跌</span>
-        <span class="flex items-center gap-1"><i class="w-2.5 h-0.5 bg-[#1e3a8a] inline-block"></i>轉折波</span>
+      <button onclick="cyclePivotDisplayMode()" id="pivotDisplayBtn" title="循環切換：僅線 → 隱藏 → 全顯"
+        class="px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold bg-indigo-900 text-amber-200 border border-indigo-700 shrink-0 whitespace-nowrap active:scale-95 transition shadow-sm">
+        全顯
+      </button>
+    </section>
+
+    <!-- 疊加均線開關（字體大小與顯示格式與「轉折波：」列一致） -->
+    <section class="flex items-center gap-1.5 bg-white px-2.5 py-2 rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto no-scrollbar">
+      <span class="text-[11px] font-bold text-slate-500 shrink-0 whitespace-nowrap">疊加均線：</span>
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-1 shrink-0">
+        <button id="toggleMA5" onclick="toggleMA(5)" class="py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold bg-white text-amber-600 shadow-sm transition leading-tight whitespace-nowrap shrink-0">5MA</button>
+        <button id="toggleMA10" onclick="toggleMA(10)" class="py-1.5 px-2 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap shrink-0">10MA</button>
+        <button id="toggleMA20" onclick="toggleMA(20)" class="py-1.5 px-2 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap shrink-0">20MA</button>
+        <button id="toggleMA60" onclick="toggleMA(60)" class="py-1.5 px-2 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap shrink-0">60MA</button>
       </div>
+      <button id="toggleMAChannel" onclick="cycleMAChannel()" class="px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold border border-rose-200 bg-rose-50/50 text-rose-600 shrink-0 whitespace-nowrap active:scale-95 transition">5M通道: 關</button>
     </section>
-
-    <!-- 疊加均線開關 -->
-    <section class="flex items-center gap-1.5 bg-white px-3 py-2 rounded-2xl shadow-sm border border-slate-200/80 overflow-x-auto no-scrollbar">
-      <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-0.5">疊加均線：</span>
-      <button id="toggleMA5" onclick="toggleMA(5)" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border border-slate-900 bg-slate-900 text-amber-300 shrink-0 transition">— 5MA</button>
-      <button id="toggleMA10" onclick="toggleMA(10)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-200 bg-white text-sky-600 shrink-0 transition">— 10MA</button>
-      <button id="toggleMA20" onclick="toggleMA(20)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-200 bg-white text-purple-600 shrink-0 transition">— 20MA</button>
-      <button id="toggleMA60" onclick="toggleMA(60)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-200 bg-white text-teal-700 shrink-0 transition">— 60MA季線</button>
-    </section>
-
-    <!-- 時間區間選擇 -->
-    <section class="bg-white px-2 py-1.5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between gap-1 text-[11px] font-bold">
-      <button onclick="setRange(22)" id="rangeBtn22" class="flex-1 py-1.5 rounded-xl bg-slate-100 text-slate-900 font-extrabold transition">1個月</button>
-      <button onclick="setRange(44)" id="rangeBtn44" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">2個月</button>
-      <button onclick="setRange(66)" id="rangeBtn66" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">3個月</button>
-      <button onclick="setRange(130)" id="rangeBtn130" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">半年</button>
-      <button onclick="setRange(250)" id="rangeBtn250" class="flex-1 py-1.5 rounded-xl text-slate-500 transition">1年</button>
-      <button onclick="toggleManualRange()" class="px-2 py-1.5 rounded-xl text-amber-600 font-extrabold transition shrink-0">手動區間</button>
-    </section>
-
-    <!-- 手動區間輸入（預設隱藏） -->
-    <div id="manualRangeBox" class="hidden bg-white px-3 py-2.5 rounded-2xl shadow-sm border border-amber-200 flex items-center gap-2 text-xs">
-      <input id="manualStart" type="date" class="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs" />
-      <span class="text-slate-400">~</span>
-      <input id="manualEnd" type="date" class="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs" />
-      <button onclick="applyManualRange()" class="bg-amber-400 text-slate-950 font-bold px-2.5 py-1 rounded-lg">套用</button>
-    </div>
 
     <!-- 三合一連動圖表（K線轉折波 + 成交量與5/10均量 + KD(9,3,3)）＋ 霧化讀取遮罩 -->
     <section class="bg-white rounded-3xl p-2 shadow-sm border border-slate-200/80 relative overflow-hidden">
@@ -188,7 +173,7 @@
         <div class="w-9 h-9 rounded-full border-4 border-slate-200 border-t-amber-500 animate-spin"></div>
         <span class="text-xs font-bold text-slate-700 tracking-wide">正在載入最新行情與轉折波...</span>
       </div>
-      <div class="w-full relative" style="height: 490px;">
+      <div class="w-full relative" style="height: 516px;">
         <canvas id="stockChart" class="w-full h-full block"></canvas>
       </div>
       <p class="text-[10px] text-slate-400 text-center mt-1 pb-0.5">
@@ -363,7 +348,9 @@
       market: 'TWSE',
       fullData: [],
       baseMA: 5,
+      pivotDisplayMode: 'all', // 'all': 正常全顯示, 'lineOnly': 只顯示轉折波線條不含轉折點文字, 'none': 全不顯示
       showMA: { 5: true, 10: false, 20: false, 60: false },
+      maChannelPct: 0, // 0: 關閉, 10: ±10% (大型股), 15: ±15% (中小型股，講義標準參數)
       viewStart: 0,
       viewEnd: 0,
       rangeDays: 22,
@@ -372,6 +359,17 @@
       isScrubbing: false,
       longPressTimer: null
     };
+
+    // 取得目前所有開啟的疊加均線週期陣列
+    function getActiveMAPeriods() {
+      return [5, 10, 20, 60].filter(p => appState.showMA[p]);
+    }
+
+    // 取得目前唯一疊加的均線週期（若為 0 條或 2 條以上則回傳 null）
+    function getSingleActiveMAPeriod() {
+      const active = getActiveMAPeriods();
+      return active.length === 1 ? active[0] : null;
+    }
 
     // =========================================================================
     // 3. 工具函式
@@ -812,7 +810,7 @@
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       const width = rect.width || 350;
-      const height = rect.height || 490;
+      const height = rect.height || 516;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       const ctx = canvas.getContext('2d');
@@ -837,18 +835,78 @@
       const padL = 8, padR = 54;
       const plotW = width - padL - padR;
 
-      // 三區塊垂直配置
-      const kTop = 26, kBottom = 278;
-      const vTop = 304, vBottom = 382;
-      const kdTop = 408, kdBottom = 468;
+      const inspectIdx = (appState.inspectIndex >= startIdx && appState.inspectIndex <= endIdx) ? appState.inspectIndex : endIdx;
+      const inspBar = bars[inspectIdx];
+      const prevInspBar = inspectIdx > 0 ? bars[inspectIdx - 1] : inspBar;
+
+      const singleChannelMA = getSingleActiveMAPeriod();
+      const channelKey = singleChannelMA != null ? 'ma' + singleChannelMA : null;
+      const showChannel = appState.maChannelPct > 0 && channelKey != null;
+
+      // 乖離率膠囊目標均線列表：若有多條疊加均線則同步全部顯示；若全關則退回顯示基準均線
+      const activeMAPeriods = getActiveMAPeriods();
+      const biasPeriods = activeMAPeriods.length > 0 ? activeMAPeriods : [appState.baseMA];
+
+      // 預先計算乖離率膠囊並決定換行與高度
+      const maThemeMap = {
+        5:  { text: '#b45309', border: '#d97706', bg: 'rgba(254, 243, 199, 0.85)', bgWarn: '#fde68a' },
+        10: { text: '#0369a1', border: '#0284c7', bg: 'rgba(224, 242, 254, 0.85)', bgWarn: '#bae6fd' },
+        20: { text: '#6b21a8', border: '#7e22ce', bg: 'rgba(243, 232, 255, 0.85)', bgWarn: '#e9d5ff' },
+        60: { text: '#115e59', border: '#0f766e', bg: 'rgba(204, 251, 241, 0.85)', bgWarn: '#99f6e4' }
+      };
+
+      const biasPills = [];
+      ctx.font = 'bold 9.2px sans-serif';
+      biasPeriods.forEach(p => {
+        const val = inspBar['ma' + p];
+        if (val == null || val <= 0) return;
+        const diffVal = inspBar.close - val;
+        const biasPct = (diffVal / val) * 100;
+        const sign = diffVal > 0 ? '+' : '';
+        const isPos = diffVal >= 0;
+        const warnThreshold = (showChannel && singleChannelMA === p) ? appState.maChannelPct : 10;
+        const isWarn = Math.abs(biasPct) >= warnThreshold;
+        const text = `距${p}M: ${sign}${formatPrice(diffVal)} (${sign}${biasPct.toFixed(1)}%)${isWarn ? (isPos ? '高' : '低') : ''}`;
+        biasPills.push({
+          p,
+          text,
+          isWarn,
+          theme: maThemeMap[p] || maThemeMap[5],
+          w: ctx.measureText(text).width + 9
+        });
+      });
+
+      // 自動換行排版（最多兩列，確保所有疊加均線的乖離率膠囊都能完整顯示）
+      const pillRowStartY = 20;
+      const pillH = 16;
+      const pillGapX = 4;
+      const pillGapY = 3;
+      const maxPillRight = width - 8;
+      let px = padL + 2;
+      let py = pillRowStartY;
+      biasPills.forEach(pill => {
+        if (px + pill.w > maxPillRight && px > padL + 2) {
+          px = padL + 2;
+          py += pillH + pillGapY;
+        }
+        pill.x = px;
+        pill.y = py;
+        px += pill.w + pillGapX;
+      });
+      const biasBottomY = biasPills.length > 0 ? (py + pillH) : 18;
+
+      // 三區塊垂直配置與 X 軸計算（依據乖離率膠囊實際高度動態推算 kTop）
+      const kTop = biasBottomY + 6;
+      const kBottom = 306;
+      const vTop = 332, vBottom = 408;
+      const kdTop = 434, kdBottom = 494;
       const kH = kBottom - kTop;
       const vH = vBottom - vTop;
       const kdH = kdBottom - kdTop;
-
-      const stepX = plotW / count;
+      const stepX = plotW / Math.max(1, count);
       const getX = (i) => padL + (i + 0.5) * stepX;
 
-      // 計算價格Y軸範圍（包含顯示中均線）
+      // 計算價格Y軸範圍（包含顯示中均線與MA通道上下軌）
       let minP = Infinity, maxP = -Infinity;
       visible.forEach(b => {
         if (b.low < minP) minP = b.low;
@@ -859,6 +917,12 @@
             if (b['ma' + p] > maxP) maxP = b['ma' + p];
           }
         });
+        if (showChannel && b[channelKey] != null) {
+          const upper = b[channelKey] * (1 + appState.maChannelPct / 100);
+          const lower = b[channelKey] * (1 - appState.maChannelPct / 100);
+          if (lower < minP) minP = lower;
+          if (upper > maxP) maxP = upper;
+        }
       });
       if (!isFinite(minP) || minP === maxP) { minP = 0; maxP = 100; }
       const pPad = (maxP - minP) * 0.12;
@@ -879,9 +943,6 @@
       }
 
       // K線圖內上方：5M / 10M / 20M / 60M 自動縮放並排顯示（絕不截斷 60M）
-      const inspectIdx = (appState.inspectIndex >= startIdx && appState.inspectIndex <= endIdx) ? appState.inspectIndex : endIdx;
-      const inspBar = bars[inspectIdx];
-      const prevInspBar = inspectIdx > 0 ? bars[inspectIdx - 1] : inspBar;
       const maItems = [
         { p: 5, label: '5M', color: '#d97706' },
         { p: 10, label: '10M', color: '#0284c7' },
@@ -912,11 +973,25 @@
       ctx.textAlign = 'left';
       maItems.forEach(it => {
         ctx.fillStyle = it.color;
-        ctx.fillText(it.text, cursorX, 15);
+        ctx.fillText(it.text, cursorX, 14);
         cursorX += ctx.measureText(it.text).width + gap;
       });
 
-      // 左上角顯示日數徽章
+      // 繪製所有啟用的乖離率膠囊（同色系配色，自動換行不截斷）
+      ctx.font = 'bold 9.2px sans-serif';
+      biasPills.forEach(pill => {
+        ctx.fillStyle = pill.isWarn ? pill.theme.bgWarn : pill.theme.bg;
+        ctx.strokeStyle = pill.theme.border;
+        ctx.lineWidth = pill.isWarn ? 1.3 : 0.9;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(pill.x, pill.y, pill.w, pillH, 5) : ctx.rect(pill.x, pill.y, pill.w, pillH);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = pill.theme.text;
+        ctx.fillText(pill.text, pill.x + 4.5, pill.y + 11);
+      });
+
+      // 左上角顯示日數徽章（位於乖離率膠囊正下方）
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
       const badgeText = `顯示 ${count} 日`;
       ctx.font = 'bold 10px sans-serif';
@@ -926,6 +1001,37 @@
       ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.fillText(badgeText, padL + 8, kTop + 13.5);
+
+      // 方式 3：MA 軌道線（連動目前唯一疊加的均線繪製 ±10% / ±15% 乖離率通道）
+      if (showChannel) {
+        const factor = appState.maChannelPct / 100;
+        const drawChannelLine = (mult, strokeColor, labelStr) => {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          let started = false;
+          let lastX = 0, lastY = 0;
+          visible.forEach((b, i) => {
+            if (b[channelKey] == null) return;
+            const x = getX(i), y = getY(b[channelKey] * mult);
+            if (!started) { ctx.moveTo(x, y); started = true; }
+            else ctx.lineTo(x, y);
+            lastX = x; lastY = y;
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (started) {
+            ctx.fillStyle = strokeColor;
+            ctx.font = 'bold 9px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(labelStr, width - padR - 2, lastY - 3);
+            ctx.textAlign = 'left';
+          }
+        };
+        drawChannelLine(1 + factor, 'rgba(220, 38, 38, 0.72)', `+${appState.maChannelPct}%上軌`);
+        drawChannelLine(1 - factor, 'rgba(5, 150, 105, 0.72)', `-${appState.maChannelPct}%下軌`);
+      }
 
       // 疊加均線
       const maColors = { 5: '#f59e0b', 10: '#0284c7', 20: '#9333ea', 60: '#0f766e' };
@@ -967,49 +1073,53 @@
         ctx.fillRect(x - bodyW / 2, top, bodyW, h);
       });
 
-      // 轉折波折線（已確認實線，最後一條進行中暫時線以虛線表示）
+      // 轉折波折線（依 pivotDisplayMode 控制：'all' 全顯 / 'lineOnly' 僅線條 / 'none' 全隱藏）
       const pivots = appState.pivots || [];
-      for (let i = 0; i < pivots.length - 1; i++) {
-        const p1 = pivots[i];
-        const p2 = pivots[i + 1];
-        if (p2.idx < startIdx || p1.idx > endIdx) continue;
-        const x1 = getX(p1.idx - startIdx), y1 = getY(p1.price);
-        const x2 = getX(p2.idx - startIdx), y2 = getY(p2.price);
-        ctx.strokeStyle = '#1e3a8a';
-        ctx.lineWidth = 2;
-        ctx.setLineDash(p2.isProvisional ? [5, 4] : []);
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      // 轉折波 H / L 端點標籤
-      ctx.font = 'bold 9.5px sans-serif';
-      ctx.textAlign = 'center';
-      pivots.forEach(p => {
-        if (p.idx < startIdx || p.idx > endIdx) return;
-        const x = getX(p.idx - startIdx);
-        const y = getY(p.price);
-        ctx.fillStyle = p.type === 'H' ? '#dc2626' : '#059669';
-        ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
-
-        const txt = `${p.label}${p.isProvisional ? '(暫)' : ''} ${formatPrice(p.price)}`;
-        const tw = ctx.measureText(txt).width + 8;
-        const ly = p.type === 'H' ? y - 19 : y + 5;
-        const lx = Math.max(padL, Math.min(width - padR - tw, x - tw / 2));
-        ctx.fillStyle = p.type === 'H' ? '#fee2e2' : '#d1fae5';
-        ctx.strokeStyle = p.type === 'H' ? '#ef4444' : '#10b981';
-        ctx.lineWidth = 1;
-        ctx.setLineDash(p.isProvisional ? [3, 2] : []);
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(lx, ly, tw, 14, 4) : ctx.rect(lx, ly, tw, 14);
-        ctx.fill(); ctx.stroke();
+      if (appState.pivotDisplayMode !== 'none') {
+        for (let i = 0; i < pivots.length - 1; i++) {
+          const p1 = pivots[i];
+          const p2 = pivots[i + 1];
+          if (p2.idx < startIdx || p1.idx > endIdx) continue;
+          const x1 = getX(p1.idx - startIdx), y1 = getY(p1.price);
+          const x2 = getX(p2.idx - startIdx), y2 = getY(p2.price);
+          ctx.strokeStyle = '#1e3a8a';
+          ctx.lineWidth = 2;
+          ctx.setLineDash(p2.isProvisional ? [5, 4] : []);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
         ctx.setLineDash([]);
-        ctx.fillStyle = p.type === 'H' ? '#991b1b' : '#065f46';
-        ctx.fillText(txt, lx + tw / 2, ly + 10);
-      });
+      }
+
+      // 轉折波 H / L 端點圓點與標籤（僅在 'all' 模式顯示）
+      if (appState.pivotDisplayMode === 'all') {
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        pivots.forEach(p => {
+          if (p.idx < startIdx || p.idx > endIdx) return;
+          const x = getX(p.idx - startIdx);
+          const y = getY(p.price);
+          ctx.fillStyle = p.type === 'H' ? '#dc2626' : '#059669';
+          ctx.beginPath(); ctx.arc(x, y, 2.8, 0, Math.PI * 2); ctx.fill();
+
+          const txt = `${p.label}${p.isProvisional ? '(暫)' : ''} ${formatPrice(p.price)}`;
+          const tw = ctx.measureText(txt).width + 8;
+          const ly = p.type === 'H' ? y - 19 : y + 5;
+          const lx = Math.max(padL, Math.min(width - padR - tw, x - tw / 2));
+          ctx.fillStyle = p.type === 'H' ? '#fee2e2' : '#d1fae5';
+          ctx.strokeStyle = p.type === 'H' ? '#ef4444' : '#10b981';
+          ctx.lineWidth = 1;
+          ctx.setLineDash(p.isProvisional ? [3, 2] : []);
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(lx, ly, tw, 14, 4) : ctx.rect(lx, ly, tw, 14);
+          ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = p.type === 'H' ? '#991b1b' : '#065f46';
+          ctx.fillText(txt, lx + tw / 2, ly + 10);
+        });
+      }
 
       // === 成交量副圖 ===
       let maxVol = 1;
@@ -1130,72 +1240,104 @@
       [5, 10, 20].forEach(p => {
         const btn = document.getElementById('baseBtn' + p);
         if (p === period) {
-          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight';
+          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight whitespace-nowrap';
         } else {
-          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-500 transition leading-tight';
+          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap';
         }
       });
       // 切換短、中、長線時，預設只顯示對應均線
       appState.showMA = { 5: period === 5, 10: period === 10, 20: period === 20, 60: false };
       updateMAButtonStyles();
+      updateMAChannelButtonStyle();
       recalculateAndRender();
+    }
+
+    // 循環切換轉折波顯示模式：全顯 → 僅線 → 隱藏 → 全顯
+    function cyclePivotDisplayMode() {
+      if (appState.pivotDisplayMode === 'all') {
+        appState.pivotDisplayMode = 'lineOnly';
+      } else if (appState.pivotDisplayMode === 'lineOnly') {
+        appState.pivotDisplayMode = 'none';
+      } else {
+        appState.pivotDisplayMode = 'all';
+      }
+      updatePivotDisplayButtonStyle();
+      drawChart();
+    }
+
+    function updatePivotDisplayButtonStyle() {
+      const btn = document.getElementById('pivotDisplayBtn');
+      if (!btn) return;
+      if (appState.pivotDisplayMode === 'all') {
+        btn.textContent = '全顯';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold bg-indigo-900 text-amber-200 border border-indigo-700 shrink-0 whitespace-nowrap active:scale-95 transition shadow-sm';
+      } else if (appState.pivotDisplayMode === 'lineOnly') {
+        btn.textContent = '僅線';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold bg-amber-100 text-amber-900 border border-amber-400 shrink-0 whitespace-nowrap active:scale-95 transition shadow-sm';
+      } else {
+        btn.textContent = '隱藏';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold bg-slate-100 text-slate-500 border border-slate-300 shrink-0 whitespace-nowrap active:scale-95 transition';
+      }
     }
 
     function toggleMA(period) {
       appState.showMA[period] = !appState.showMA[period];
       updateMAButtonStyles();
+      // 若疊加均線變為 0 條或 2 條以上，自動將 MA 通道關閉並停用
+      if (getSingleActiveMAPeriod() == null && appState.maChannelPct !== 0) {
+        appState.maChannelPct = 0;
+      }
+      updateMAChannelButtonStyle();
       drawChart();
     }
 
+    function cycleMAChannel() {
+      if (getSingleActiveMAPeriod() == null) return;
+      if (appState.maChannelPct === 0) appState.maChannelPct = 10;
+      else if (appState.maChannelPct === 10) appState.maChannelPct = 15;
+      else appState.maChannelPct = 0;
+      updateMAChannelButtonStyle();
+      drawChart();
+    }
+
+    function updateMAChannelButtonStyle() {
+      const btn = document.getElementById('toggleMAChannel');
+      if (!btn) return;
+      const singlePeriod = getSingleActiveMAPeriod();
+      if (singlePeriod == null) {
+        btn.disabled = true;
+        btn.textContent = 'MA通道: 不可用';
+        btn.title = '僅疊加單一均線時可使用 MA 通道';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold border border-slate-200 bg-slate-100 text-slate-400 shrink-0 whitespace-nowrap transition cursor-not-allowed opacity-75';
+        return;
+      }
+      btn.disabled = false;
+      btn.title = `以 ${singlePeriod}MA 為中軌繪製乖離率通道`;
+      if (appState.maChannelPct === 0) {
+        btn.textContent = `${singlePeriod}M通道: 關`;
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold border border-rose-200 bg-rose-50/50 text-rose-600 shrink-0 whitespace-nowrap active:scale-95 transition';
+      } else {
+        btn.textContent = `${singlePeriod}M通道: ±${appState.maChannelPct}%`;
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10.5px] font-extrabold border border-rose-600 bg-rose-600 text-white shrink-0 whitespace-nowrap active:scale-95 transition shadow-sm';
+      }
+    }
+
     function updateMAButtonStyles() {
-      const styles = {
-        5: { on: 'border-slate-900 bg-slate-900 text-amber-300', off: 'border-slate-200 bg-white text-amber-600' },
-        10: { on: 'border-slate-900 bg-slate-900 text-sky-300', off: 'border-slate-200 bg-white text-sky-600' },
-        20: { on: 'border-slate-900 bg-slate-900 text-purple-300', off: 'border-slate-200 bg-white text-purple-600' },
-        60: { on: 'border-slate-900 bg-slate-900 text-teal-300', off: 'border-slate-200 bg-white text-teal-700' }
+      const activeText = {
+        5: 'text-amber-600',
+        10: 'text-sky-600',
+        20: 'text-purple-600',
+        60: 'text-teal-700'
       };
       [5, 10, 20, 60].forEach(p => {
         const btn = document.getElementById('toggleMA' + p);
         if (!btn) return;
-        btn.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold border shrink-0 transition ${appState.showMA[p] ? styles[p].on : styles[p].off}`;
+        if (appState.showMA[p]) {
+          btn.className = `py-1.5 px-2 rounded-lg text-[10.5px] font-extrabold bg-white ${activeText[p]} shadow-sm transition leading-tight whitespace-nowrap shrink-0`;
+        } else {
+          btn.className = 'py-1.5 px-2 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap shrink-0';
+        }
       });
-    }
-
-    function setRange(days) {
-      appState.rangeDays = days;
-      [22, 44, 66, 130, 250].forEach(d => {
-        const btn = document.getElementById('rangeBtn' + d);
-        if (!btn) return;
-        btn.className = d === days
-          ? 'flex-1 py-1.5 rounded-xl bg-slate-100 text-slate-900 font-extrabold transition'
-          : 'flex-1 py-1.5 rounded-xl text-slate-500 transition';
-      });
-      if (appState.fullData.length > 0) {
-        appState.viewEnd = appState.fullData.length - 1;
-        appState.viewStart = Math.max(0, appState.fullData.length - days);
-        updateTopQuoteCard(appState.inspectIndex);
-        drawChart();
-      }
-    }
-
-    function toggleManualRange() {
-      document.getElementById('manualRangeBox').classList.toggle('hidden');
-    }
-
-    function applyManualRange() {
-      const s = document.getElementById('manualStart').value;
-      const e = document.getElementById('manualEnd').value;
-      if (!s || !e || appState.fullData.length === 0) return;
-      let si = appState.fullData.findIndex(b => b.date >= s);
-      let ei = -1;
-      for (let i = appState.fullData.length - 1; i >= 0; i--) {
-        if (appState.fullData[i].date <= e) { ei = i; break; }
-      }
-      if (si < 0) si = 0;
-      if (ei < si) ei = appState.fullData.length - 1;
-      appState.viewStart = si;
-      appState.viewEnd = ei;
-      drawChart();
     }
 
     function selectShortcut(code, label) {
@@ -1380,7 +1522,9 @@
 
     // 啟動初始化（首次開啟保持待機空白狀態）
     renderQuickShortcuts();
+    updatePivotDisplayButtonStyle();
     updateMAButtonStyles();
+    updateMAChannelButtonStyle();
     drawChart();
     fetchAllTaiwanStockList();
     window.addEventListener('resize', drawChart);
