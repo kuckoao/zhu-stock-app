@@ -599,6 +599,23 @@
       };
     }
 
+    function resetToDefault5MA() {
+      appState.baseMA = 5;
+      appState.showMA = { 5: true, 10: false, 20: false, 60: false };
+      appState.maChannelPct = 0;
+      [5, 10, 20].forEach(p => {
+        const btn = document.getElementById('baseBtn' + p);
+        if (!btn) return;
+        if (p === 5) {
+          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-white text-slate-900 shadow-sm transition leading-tight whitespace-nowrap';
+        } else {
+          btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap';
+        }
+      });
+      updateMAButtonStyles();
+      updateMAChannelButtonStyle();
+    }
+
     async function loadStock(rawQuery, isAutoShortcut = false) {
       const q = (rawQuery || '').trim();
       if (!q) return;
@@ -657,6 +674,11 @@
             bars.push(liveBar);
             hasLive = true;
           }
+        }
+
+        const isSwitchingStock = appState.currentCode !== code;
+        if (isSwitchingStock) {
+          resetToDefault5MA();
         }
 
         appState.currentCode = code;
