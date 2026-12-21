@@ -1490,23 +1490,61 @@
     }, { passive: false });
 
     // =========================================================================
-    // 8. 一鍵分享 / 匯出近 1 個月 Markdown 數據給 Gemini
+    // 8. 一鍵分享 / 匯出 Markdown 數據（基本資訊 + 5MA轉折紀錄 + 近1個月數據表）
     // =========================================================================
     function buildGeminiMarkdown() {
       const bars = appState.fullData;
       const count = Math.min(22, bars.length);
       const startIdx = bars.length - count;
       const recent = bars.slice(startIdx);
-      let md = `### ${appState.displayName} 近 1 個月（${recent[0].date} ~ ${recent[recent.length - 1].date}）真實數據\n\n`;
-      md += `| 交易日期 | 開盤 | 最高 | 最低 | 收盤 | 漲跌 (漲跌幅) | 成交量(張) | 5MA | 10MA | 20MA | 60MA | K(9) | D(9) |\n`;
-      md += `| ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |\n`;
-      recent.forEach((b, i) => {
-        const globalIdx = startIdx + i;
-        const prev = globalIdx > 0 ? bars[globalIdx - 1] : b;
-        const diff = b.close - prev.close;
-        const pct = prev.close > 0 ? (diff / prev.close) * 100 : 0;
+      const latest = bars[bars.length - 1];
+      const prevLatest = bars.length >= 2 ? bars[bars.length - 2] : latest;
+      const diffLatest = latest.close - prevLatest.close;
+      const pctLatest = prevLatest.close > 0 ? (diffLatest / prevLatest.close) * 100 : 0;
+      const signLatest = diffLatest > 0 ? '+' : '';
+      const marketLabel = appState.currentCode === '^TWII'
+        ? 'TWSE 大盤指數'
+        : `${appState.market} ${appState.market === 'TPEx' ? '上櫃' : '上市'}`;
+      const latestVolLots = Math.round((latest.volume || 0) / 1000).toLocaleString('en-US');
+
+      const maDirText = (key) => {
+        const cur = latest[key];
+        const prev = prevLatest[key];
+        if (cur == null) return '--';
+        const arrow = prev != null ? (cur >= prev ? '↑' : '↓') : '';
+        return `${formatPrice(cur)}${arrow}`;
+      };
+
+      // 1. 股票基本資訊
+      let md = `### 1. 股票基本資訊\n`;
+      md += `- **標的名稱 / 代號**：${appState.displayName}（${marketLabel}）\n`;
+      md += `- **資料日期**：${latest.date}\n`;
+      md += `- **最新報價**：開 ${formatPrice(latest.open)} ｜ 高 ${formatPrice(latest.high)} ｜ 低 ${formatPrice(latest.low)} ｜ 收 **${formatPrice(latest.close)}**（${signLatest}${formatPrice(diffLatest)} / ${signLatest}${pctLatest.toFixed(2)}%）\n`;
+      md += `- **成交量 / KD(9)**：${latestVolLots} 張 ｜ K ${latest.k != null ? latest.k.toFixed(2) : '--'} / D ${latest.d != null ? latest.d.toFixed(2) : '--'}\n`;
+      md += `- **均線位置**：5MA ${maDirText('ma5')} ｜ 10MA ${maDirText('ma10')} ｜ 20MA ${maDirText('ma20')} ｜ 60MA ${maDirText('ma60')}\n\n`;
+
+      // 2. 客觀均線轉折波高低點紀錄（固定基準：5MA）
+      const pivots5 = computeZhuPivots(bars, 5);
+      const recentPivots5 = pivots5.slice(-10).reverse();
+      md += `### 2. 客觀均線轉折波高低點紀錄（基準：5MA）\n`;
+      if (recentPivots5.length === 0) {
+        md += `- 尚無足夠 5MA 轉折高低點資料\n\n`;
+      } else {
+        recentPivots5.forEach(p => {
+          const shortDate = (p.date || '').slice(5).replace('-', '/');
+          const provTag = p.isProvisional ? '(暫)' : '';
+          md += `- **${p.label}${provTag} ${formatPrice(p.price)}**（${shortDate}）\n`;
+        });
+        md += `\n`;
+      }
+
+      // 3. 近 1 個月數據內容（開高低收量 5MA / 10MA / 20MA / 60MA）
+      md += `### 3. 近 1 個月數據內容（${recent[0].date} ~ ${recent[recent.length - 1].date}）\n\n`;
+      md += `| 交易日期 | 開盤 | 最高 | 最低 | 收盤 | 成交量(張) | 5MA | 10MA | 20MA | 60MA |\n`;
+      md += `| ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ | ------ |\n`;
+      recent.forEach(b => {
         const volLots = Math.round((b.volume || 0) / 1000).toLocaleString('en-US');
-        md += `| **${b.date.slice(5).replace('-', '/')}** | ${formatPrice(b.open)} | ${formatPrice(b.high)} | ${formatPrice(b.low)} | ${formatPrice(b.close)} | ${diff > 0 ? '+' : ''}${formatPrice(diff)} (${diff > 0 ? '+' : ''}${pct.toFixed(2)}%) | ${volLots} | ${b.ma5 != null ? formatPrice(b.ma5) : '--'} | ${b.ma10 != null ? formatPrice(b.ma10) : '--'} | ${b.ma20 != null ? formatPrice(b.ma20) : '--'} | ${b.ma60 != null ? formatPrice(b.ma60) : '--'} | ${b.k != null ? b.k.toFixed(2) : '--'} | ${b.d != null ? b.d.toFixed(2) : '--'} |\n`;
+        md += `| **${b.date.slice(5).replace('-', '/')}** | ${formatPrice(b.open)} | ${formatPrice(b.high)} | ${formatPrice(b.low)} | ${formatPrice(b.close)} | ${volLots} | ${b.ma5 != null ? formatPrice(b.ma5) : '--'} | ${b.ma10 != null ? formatPrice(b.ma10) : '--'} | ${b.ma20 != null ? formatPrice(b.ma20) : '--'} | ${b.ma60 != null ? formatPrice(b.ma60) : '--'} |\n`;
       });
       return md;
     }
@@ -1529,17 +1567,19 @@
         return;
       }
       const mdContent = buildGeminiMarkdown();
-      if (navigator.share) {
-        try {
-          navigator.share({ title: `${appState.displayName} 技術分析數據`, text: mdContent }).catch(() => {});
-        } catch (e) {}
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(mdContent).then(() => {
-          showToast(`✅ 已複製「${appState.displayName}」Markdown 技術數據，可直接貼給 Gemini！`);
-        }).catch(() => openManualCopyModal(mdContent));
+      const shareTitle = `${appState.displayName} 技術分析數據`;
+
+      if (typeof navigator.share === 'function') {
+        navigator.share({
+          title: shareTitle,
+          text: mdContent
+        }).catch((err) => {
+          if (err && err.name !== 'AbortError') {
+            showToast(`無法開啟系統分享選單（${err.name}）`);
+          }
+        });
       } else {
-        openManualCopyModal(mdContent);
+        showToast('此瀏覽器環境不支援 Android 原生分享選單，請使用 Chrome 開啟');
       }
     }
 
