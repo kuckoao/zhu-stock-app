@@ -101,27 +101,27 @@
         </div>
       </div>
 
-      <!-- 單日查價列（開高低收） -->
+      <!-- 單日查價列（開高低收，放大字體保持5欄整齊排列） -->
       <div class="grid grid-cols-5 gap-1 mt-3 pt-3 border-t border-slate-100 text-center">
         <div>
-          <div class="text-[10px] text-slate-400 font-semibold">查價日</div>
-          <div id="inspectDate" class="text-xs font-bold text-slate-800 mt-0.5">--</div>
+          <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">查價日</div>
+          <div id="inspectDate" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight">--</div>
         </div>
         <div>
-          <div class="text-[10px] text-slate-400 font-semibold">開盤</div>
-          <div id="inspectOpen" class="text-xs font-bold text-slate-800 mt-0.5">--</div>
+          <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">開盤</div>
+          <div id="inspectOpen" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight">--</div>
         </div>
         <div>
-          <div class="text-[10px] text-slate-400 font-semibold">最高</div>
-          <div id="inspectHigh" class="text-xs font-bold text-red-600 mt-0.5">--</div>
+          <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">最高</div>
+          <div id="inspectHigh" class="text-[15px] font-extrabold text-red-600 mt-0.5 whitespace-nowrap tracking-tight">--</div>
         </div>
         <div>
-          <div class="text-[10px] text-slate-400 font-semibold">最低</div>
-          <div id="inspectLow" class="text-xs font-bold text-emerald-600 mt-0.5">--</div>
+          <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">最低</div>
+          <div id="inspectLow" class="text-[15px] font-extrabold text-emerald-600 mt-0.5 whitespace-nowrap tracking-tight">--</div>
         </div>
         <div>
-          <div class="text-[10px] text-slate-400 font-semibold">收盤/現價</div>
-          <div id="inspectClose" class="text-xs font-bold text-slate-800 mt-0.5">--</div>
+          <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">收盤/現價</div>
+          <div id="inspectClose" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight">--</div>
         </div>
       </div>
 
@@ -601,6 +601,7 @@
 
     function resetToDefault5MA() {
       appState.baseMA = 5;
+      appState.pivotDisplayMode = 'all';
       appState.showMA = { 5: true, 10: false, 20: false, 60: false };
       appState.maChannelPct = 0;
       [5, 10, 20].forEach(p => {
@@ -612,6 +613,7 @@
           btn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold text-slate-500 transition leading-tight whitespace-nowrap';
         }
       });
+      updatePivotDisplayButtonStyle();
       updateMAButtonStyles();
       updateMAChannelButtonStyle();
     }
@@ -745,7 +747,7 @@
       document.getElementById('inspectLow').textContent = formatPrice(bar.low);
       const ic = document.getElementById('inspectClose');
       ic.textContent = formatPrice(bar.close);
-      ic.className = `text-xs font-bold mt-0.5 ${bar.close >= bar.open ? 'text-red-600' : 'text-emerald-600'}`;
+      ic.className = `text-[15px] font-extrabold mt-0.5 whitespace-nowrap tracking-tight ${bar.close >= bar.open ? 'text-red-600' : 'text-emerald-600'}`;
 
       const volLots = bar.volume > 0 ? Math.round(bar.volume / 1000) : 0;
       document.getElementById('inspectVolume').textContent = volLots > 0 ? `${volLots.toLocaleString('en-US')} 張` : '--';
