@@ -96,7 +96,7 @@
           <p id="dateRangeText" class="text-[11px] text-slate-500 mt-1">請輸入台股股名/代號或點選上方快捷開始看盤</p>
         </div>
         <div class="text-right shrink-0">
-          <div id="latestClose" class="text-2xl font-black text-slate-400 leading-none">--</div>
+          <div id="latestClose" class="text-2xl font-black text-slate-400 leading-none inline-block">--</div>
           <div id="latestChange" class="text-xs font-bold text-slate-400 mt-1">--</div>
         </div>
       </div>
@@ -109,19 +109,19 @@
         </div>
         <div>
           <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">開盤</div>
-          <div id="inspectOpen" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight">--</div>
+          <div id="inspectOpen" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight inline-block">--</div>
         </div>
         <div>
           <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">最高</div>
-          <div id="inspectHigh" class="text-[15px] font-extrabold text-red-600 mt-0.5 whitespace-nowrap tracking-tight">--</div>
+          <div id="inspectHigh" class="text-[15px] font-extrabold text-red-600 mt-0.5 whitespace-nowrap tracking-tight inline-block">--</div>
         </div>
         <div>
           <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">最低</div>
-          <div id="inspectLow" class="text-[15px] font-extrabold text-emerald-600 mt-0.5 whitespace-nowrap tracking-tight">--</div>
+          <div id="inspectLow" class="text-[15px] font-extrabold text-emerald-600 mt-0.5 whitespace-nowrap tracking-tight inline-block">--</div>
         </div>
         <div>
           <div class="text-xs text-slate-500 font-semibold whitespace-nowrap">收盤/現價</div>
-          <div id="inspectClose" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight">--</div>
+          <div id="inspectClose" class="text-[15px] font-extrabold text-slate-800 mt-0.5 whitespace-nowrap tracking-tight inline-block">--</div>
         </div>
       </div>
 
@@ -393,6 +393,29 @@
       const lots = Math.round(volShares / 1000);
       if (lots >= 10000) return (lots / 10000).toFixed(1) + '萬';
       return lots.toLocaleString('en-US');
+    }
+
+    // 判斷是否為漲停／跌停（排除大盤指數 ^TWII，門檻 ≥ 9.5% 涵蓋台股升降單位取整）
+    function getLimitStatus(price, prevClose) {
+      if (!price || !prevClose || prevClose <= 0 || appState.currentCode === '^TWII') return null;
+      const pct = ((price - prevClose) / prevClose) * 100;
+      if (pct >= 9.5) return 'up';
+      if (pct <= -9.5) return 'down';
+      return null;
+    }
+
+    // 套用單日查價列價格之反紅（漲停）／反綠（跌停）或預設樣式
+    function applyInspectPriceStyle(el, price, prevClose, defaultColorClass) {
+      if (!el) return;
+      el.textContent = formatPrice(price);
+      const status = getLimitStatus(price, prevClose);
+      if (status === 'up') {
+        el.className = 'text-[14px] font-extrabold mt-0.5 whitespace-nowrap tracking-tight inline-block px-1.5 py-0.5 rounded bg-red-600 text-white leading-tight';
+      } else if (status === 'down') {
+        el.className = 'text-[14px] font-extrabold mt-0.5 whitespace-nowrap tracking-tight inline-block px-1.5 py-0.5 rounded bg-emerald-600 text-white leading-tight';
+      } else {
+        el.className = `text-[15px] font-extrabold mt-0.5 whitespace-nowrap tracking-tight inline-block ${defaultColorClass}`;
+      }
     }
 
     function showToast(msg) {
@@ -729,7 +752,9 @@
     function updateTopQuoteCard(idx) {
       const bars = appState.fullData;
       if (!bars || bars.length === 0) return;
-      const bar = bars[Math.max(0, Math.min(bars.length - 1, idx))];
+      const safeIdx = Math.max(0, Math.min(bars.length - 1, idx));
+      const bar = bars[safeIdx];
+      const prevBar = safeIdx > 0 ? bars[safeIdx - 1] : bar;
       const latest = bars[bars.length - 1];
       const prevLatest = bars.length >= 2 ? bars[bars.length - 2] : latest;
       const diff = latest.close - prevLatest.close;
@@ -744,19 +769,24 @@
 
       const closeEl = document.getElementById('latestClose');
       const changeEl = document.getElementById('latestChange');
+      const latestLimit = getLimitStatus(latest.close, prevLatest.close);
       closeEl.textContent = formatPrice(latest.close);
-      closeEl.className = `text-2xl font-black leading-none ${diff >= 0 ? 'text-red-600' : 'text-emerald-600'}`;
+      if (latestLimit === 'up') {
+        closeEl.className = 'text-2xl font-black text-white bg-red-600 px-2 py-0.5 rounded-lg leading-none inline-block shadow-sm';
+      } else if (latestLimit === 'down') {
+        closeEl.className = 'text-2xl font-black text-white bg-emerald-600 px-2 py-0.5 rounded-lg leading-none inline-block shadow-sm';
+      } else {
+        closeEl.className = `text-2xl font-black leading-none inline-block ${diff >= 0 ? 'text-red-600' : 'text-emerald-600'}`;
+      }
       const arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '—');
       changeEl.textContent = `${arrow} ${diff > 0 ? '+' : ''}${formatPrice(diff)} (${diff > 0 ? '+' : ''}${pct.toFixed(2)}%)`;
       changeEl.className = `text-xs font-bold mt-1 ${diff >= 0 ? 'text-red-600' : 'text-emerald-600'}`;
 
       document.getElementById('inspectDate').textContent = bar.date.slice(5).replace('-', '/');
-      document.getElementById('inspectOpen').textContent = formatPrice(bar.open);
-      document.getElementById('inspectHigh').textContent = formatPrice(bar.high);
-      document.getElementById('inspectLow').textContent = formatPrice(bar.low);
-      const ic = document.getElementById('inspectClose');
-      ic.textContent = formatPrice(bar.close);
-      ic.className = `text-[15px] font-extrabold mt-0.5 whitespace-nowrap tracking-tight ${bar.close >= bar.open ? 'text-red-600' : 'text-emerald-600'}`;
+      applyInspectPriceStyle(document.getElementById('inspectOpen'), bar.open, prevBar.close, 'text-slate-800');
+      applyInspectPriceStyle(document.getElementById('inspectHigh'), bar.high, prevBar.close, 'text-red-600');
+      applyInspectPriceStyle(document.getElementById('inspectLow'), bar.low, prevBar.close, 'text-emerald-600');
+      applyInspectPriceStyle(document.getElementById('inspectClose'), bar.close, prevBar.close, bar.close >= bar.open ? 'text-red-600' : 'text-emerald-600');
 
       const volLots = bar.volume > 0 ? Math.round(bar.volume / 1000) : 0;
       document.getElementById('inspectVolume').textContent = volLots > 0 ? `${volLots.toLocaleString('en-US')} 張` : '--';
